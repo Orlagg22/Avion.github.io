@@ -10,12 +10,12 @@ const el = (name, attrs = {}) => {
 const BANDS = {
   core: STATIONS.slice(1).map((s, i) => ({ id: s.id, from: STATIONS[i].x, to: s.x, name: s.short })),
   bypass: [
-    { id: 'fan', from: 0, to: 1.2, name: 'Fan' },
-    { id: 'bypass', from: 1.2, to: 6.0, name: 'Bypass duct' },
-    { id: 'nozzle', from: 6.0, to: X_END, name: 'Nozzle' },
+    { id: 'fan', from: 0, to: 1.2, name: 'Ventilador' },
+    { id: 'bypass', from: 1.2, to: 6.0, name: 'Conducto de derivación' },
+    { id: 'nozzle', from: 6.0, to: X_END, name: 'Tobera' },
   ],
 };
-const SHORT = { 'LP comp.': 'LPC', 'HP comp.': 'HPC', Combustor: 'Burn', 'HP turb.': 'HPT', 'LP turb.': 'LPT', Nozzle: 'Out' };
+const SHORT = { 'Comp. BP': 'BP', 'Comp. AP': 'AP', 'Cámara de combustión': 'Comb.', 'Turb. AP': 'TAP', 'Turb. BP': 'TBP', Tobera: 'Salida' };
 
 /**
  * The textbook figure: pressure, temperature and gas speed along the engine,
@@ -25,11 +25,11 @@ export function createGraph() {
   const host = document.getElementById('graph');
   host.innerHTML = `
     <div class="head">
-      <span class="eyebrow" data-title>Along the core</span>
+      <span class="eyebrow" data-title>A lo largo del núcleo</span>
       <div class="legend">
-        <span class="p">Pressure <b></b></span>
+        <span class="p">Presión <b></b></span>
         <span class="t">Temp. <b></b></span>
-        <span class="v">Speed <b></b></span>
+        <span class="v">Velocidad <b></b></span>
       </div>
     </div>`;
   const svg = el('svg', { role: 'img' });
@@ -71,11 +71,11 @@ export function createGraph() {
       v: svg.appendChild(el('path', { class: 'curve v', stroke: 'currentColor' })),
     };
     marker = svg.appendChild(el('line', { class: 'marker', y1: top - 2, y2: base, visibility: 'hidden' }));
-    title.textContent = path === 'bypass' ? 'Around the core' : 'Along the core';
+    title.textContent = path === 'bypass' ? 'Alrededor del núcleo' : 'A lo largo del núcleo';
     lastKey = '';
   }
 
-  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const fmt = (n) => Math.round(n).toLocaleString('es-MX');
 
   return {
     get visible() {

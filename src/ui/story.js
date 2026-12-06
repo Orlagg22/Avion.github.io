@@ -225,7 +225,7 @@ export function createStory({ films, onGo, narration = null } = {}) {
           engine = e;
         }
         if (current === throttle.step) {
-          const text = `Fan ${Math.round(e.n1)} % · ${(Math.round(e.fanRpm / 50) * 50).toLocaleString('en-US')} rpm`;
+          const text = `Ventilador ${Math.round(e.n1)} % · ${(Math.round(e.fanRpm / 50) * 50).toLocaleString('es-MX')} rpm`;
           if (throttleOut.textContent !== text) throttleOut.textContent = text;
         }
       }

@@ -94,7 +94,7 @@ export function createScaleFigure() {
   const fanBar = dimensionBar(2.77, line);
   fanBar.position.set(-0.2, 0, 0);
   group.add(fanBar);
-  const fanText = textSprite('Fan ≈ 3 m');
+  const fanText = textSprite('Ventilador ≈ 3 m');
   fanText.position.set(-0.2, 1.72, 0);
   group.add(fanText);
   fades.push(fanText.material);

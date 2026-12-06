@@ -20,12 +20,12 @@ const NORMAL = { n1: 86, n2: 94, egt: 850, ff: 2.3, vib: 0.4, flame: 1, shake: 0
 export const FAULTS = [
   {
     id: 'bird',
-    title: 'Bird strike',
+    title: 'Impacto de ave',
     answer: 'fan',
     also: ['inlet'],
-    clue: 'A thump from the front, then the whole engine buzzes. Fan speed sags and will not hold steady.',
+    clue: 'Un golpe desde el frente y luego todo el motor vibra. La velocidad del ventilador cae y no se mantiene estable.',
     explain:
-      'A bird went into the fan and bent a blade. The fan is out of balance, so it shakes, and it moves less air, so fan speed and thrust fall. The core behind it is unharmed. Engines are tested to survive exactly this: the pilots throttle it back and land.',
+      'Un ave entró al ventilador y dobló un álabe. El ventilador quedó desequilibrado, así que vibra, y mueve menos aire, así que la velocidad del ventilador y el empuje caen. El núcleo detrás no sufrió daño. Los motores se prueban para sobrevivir justo a esto: los pilotos bajan el acelerador y aterrizan.',
     length: 7,
     at(t) {
       const hit = ease(t, 1.0, 1.25);
@@ -39,18 +39,18 @@ export const FAULTS = [
         shake: 0.55 * hit + bang(t, 1.0, 4),
         surge: 0.5 * bang(t, 1.0, 6),
         fan: 1 - 0.25 * hit,
-        warn: hit > 0.5 ? [['VIBRATION', 'amber'], ['N1 LOW', 'amber']] : [],
+        warn: hit > 0.5 ? [['VIBRACIÓN', 'amber'], ['N1 BAJA', 'amber']] : [],
       };
     },
   },
   {
     id: 'surge',
-    title: 'Compressor surge',
+    title: 'Pérdida del compresor',
     answer: 'hpc',
     also: ['lpc'],
-    clue: 'Loud bangs, like gunshots. Flame shoots out of the front of the engine as well as the back.',
+    clue: 'Fuertes estallidos, como disparos. La llama sale por el frente del motor y también por detrás.',
     explain:
-      'The airflow through the compressor broke down, and the high-pressure air behind it burst forwards: a surge. Each bang is the flow collapsing and recovering. The exhaust temperature climbs because fuel is still burning with too little air. Easing the throttle back usually lets the flow settle.',
+      'El flujo de aire por el compresor se rompió y el aire de alta presión detrás estalló hacia adelante: una pérdida. Cada estallido es el flujo colapsando y recuperándose. La temperatura de escape sube porque el combustible sigue ardiendo con poco aire. Bajar el acelerador suele dejar que el flujo se estabilice.',
     length: 6.5,
     at(t) {
       const on = ease(t, 0.8, 1.0);
@@ -65,17 +65,17 @@ export const FAULTS = [
         shake: b,
         surge: b,
         sparks: 0.5 * b,
-        warn: on > 0.5 ? [['ENGINE STALL'], ['EGT', 'amber']] : [],
+        warn: on > 0.5 ? [['PÉRDIDA DEL MOTOR'], ['EGT', 'amber']] : [],
       };
     },
   },
   {
     id: 'flameout',
-    title: 'Flame-out',
+    title: 'Apagado de llama',
     answer: 'combustor',
-    clue: 'It goes quiet. The exhaust temperature falls away and both spools wind down, though fuel is still flowing.',
+    clue: 'Se queda en silencio. La temperatura de escape cae y ambos ejes se detienen, aunque el combustible sigue fluyendo.',
     explain:
-      'The flame in the combustor went out, here drowned by heavy rain and hail. With nothing burning there is no hot gas to drive the turbines, so everything slows to a windmill. The pilots switch the igniters on and relight it, much as they started it on the ground.',
+      'La llama de la cámara de combustión se apagó, aquí ahogada por lluvia fuerte y granizo. Sin nada ardiendo no hay gas caliente para impulsar las turbinas, así que todo se frena como un molino de viento. Los pilotos encienden los ignitores y la vuelven a encender, igual que al arrancar en tierra.',
     length: 8,
     at(t) {
       const out = ease(t, 1.0, 1.4);
@@ -90,18 +90,18 @@ export const FAULTS = [
         flame: 1 - out,
         fan: lerp(1, 0.25, down),
         lpt: lerp(1, 0.25, down),
-        warn: out > 0.5 ? [['ENGINE FAIL']] : [],
+        warn: out > 0.5 ? [['FALLO DE MOTOR']] : [],
       };
     },
   },
   {
     id: 'turbine',
-    title: 'Turbine blade failure',
+    title: 'Falla de álabe de turbina',
     answer: 'hpt',
     also: ['lpt'],
-    clue: 'The exhaust temperature is over the red line and sparks are streaming from the tailpipe. The core is shaking.',
+    clue: 'La temperatura de escape está sobre la línea roja y salen chispas del tubo de escape. El núcleo vibra.',
     explain:
-      'A blade in the HP turbine cracked and broke up. The damaged turbine takes less energy out of the gas, so the gas leaves hotter and the core slows down; the pieces go out of the back as sparks. This is why turbine blades are inspected with a camera through ports in the casing.',
+      'Un álabe de la turbina de alta presión se agrietó y se rompió. La turbina dañada saca menos energía del gas, así que el gas sale más caliente y el núcleo se frena; los pedazos salen por detrás como chispas. Por eso los álabes de turbina se inspeccionan con una cámara por puertos en la carcasa.',
     length: 7,
     at(t) {
       const hit = ease(t, 1.0, 1.3);
@@ -114,17 +114,17 @@ export const FAULTS = [
         vib: 0.4 + 3.9 * hit,
         shake: 0.4 * hit + 0.8 * bang(t, 1.0, 4),
         sparks: hit,
-        warn: hit > 0.5 ? [['EGT OVER LIMIT'], ['VIBRATION', 'amber']] : [],
+        warn: hit > 0.5 ? [['EGT SOBRE EL LÍMITE'], ['VIBRACIÓN', 'amber']] : [],
       };
     },
   },
   {
     id: 'shaft',
-    title: 'Broken LP shaft',
+    title: 'Eje de baja presión roto',
     answer: 'lpShaft',
-    clue: 'The fan slows to a windmill, but the core is running normally. At the back, something is spinning far too fast.',
+    clue: 'El ventilador se frena como un molino de viento, pero el núcleo funciona normal. Atrás, algo gira demasiado rápido.',
     explain:
-      'The long inner shaft has broken. The gas is still driving the LP turbine, but the turbine is no longer joined to the fan: the fan coasts and the turbine runs away. The engine’s computer cuts the fuel at once, because a turbine disc that bursts from overspeed is the one thing the casing cannot contain.',
+      'El eje interior largo se rompió. El gas sigue impulsando la turbina de baja presión, pero la turbina ya no está unida al ventilador: el ventilador gira libre y la turbina se desboca. La computadora del motor corta el combustible de inmediato, porque un disco de turbina que estalla por sobrevelocidad es lo único que la carcasa no puede contener.',
     length: 7,
     at(t) {
       const hit = ease(t, 1.0, 1.25);
@@ -139,17 +139,17 @@ export const FAULTS = [
         shake: 0.25 * hit + bang(t, 1.0, 4),
         fan: lerp(1, 0.2, ease(t, 1.0, 4.5)),
         lpt: 1 + 2.1 * run,
-        warn: hit > 0.5 ? [['LP TURBINE OVERSPEED'], ['N1 LOW', 'amber']] : [],
+        warn: hit > 0.5 ? [['SOBREVELOCIDAD TURBINA BP'], ['N1 BAJA', 'amber']] : [],
       };
     },
   },
   {
     id: 'reverser',
-    title: 'Reverser unlocked',
+    title: 'Inversor desbloqueado',
     answer: 'bypass',
-    clue: 'A buffeting from one side, and a warning light. The cowl at the back of the engine is not where it should be.',
+    clue: 'Un golpeteo de un lado y una luz de advertencia. La carcasa trasera del motor no está donde debería.',
     explain:
-      'The thrust reverser has come unlocked in flight and its sleeve is creeping open. Fan air is spilling out sideways, which shakes the wing and drags that side back. The engine is brought to idle automatically. Reversers carry three separate locks because of this.',
+      'El inversor de empuje se desbloqueó en vuelo y su manga se abre poco a poco. El aire del ventilador se derrama de lado, lo que sacude el ala y arrastra ese lado hacia atrás. El motor pasa a ralentí automáticamente. Los inversores llevan tres bloqueos separados por esto.',
     length: 7,
     at(t) {
       const open = ease(t, 1.0, 3.0);
@@ -162,7 +162,7 @@ export const FAULTS = [
         vib: 0.4 + 1.6 * open,
         shake: 0.3 * open * (0.6 + 0.4 * Math.sin(t * 13)),
         reverse: 0.42 * open + 0.04 * open * Math.sin(t * 3.1),
-        warn: open > 0.3 ? [['REVERSER UNLOCKED', 'amber']] : [],
+        warn: open > 0.3 ? [['INVERSOR DESBLOQUEADO', 'amber']] : [],
       };
     },
   },

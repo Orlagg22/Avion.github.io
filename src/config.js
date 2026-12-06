@@ -9,10 +9,10 @@ export const DURATION = 30;
 export const ENGINE_X = -3.2;
 
 export const MARKERS = [
-  { t: 0, label: 'Wing' },
-  { t: 6.2, label: 'Cutaway' },
-  { t: 11.1, label: 'Flow' },
-  { t: 23.3, label: 'Exploded' },
+  { t: 0, label: 'Ala' },
+  { t: 6.2, label: 'Corte' },
+  { t: 11.1, label: 'Flujo' },
+  { t: 23.3, label: 'Desarmado' },
 ];
 
 // Extra ticks on the scrub bar (stage boundaries and beats).
@@ -26,18 +26,18 @@ export const PHASES = [
 ];
 
 export const CAPTIONS = [
-  { from: 0.2, to: 4.4, text: 'A turbofan: a giant fan driven by a jet engine at its core.' },
-  { from: 4.6, to: 9.2, text: 'Slice it open: air goes in the front, fuel burns in the middle, thrust leaves the back.' },
-  { from: 9.4, to: 11.0, text: 'Two shafts, one inside the other, spinning at different speeds.' },
-  { from: 11.1, to: 15.3, text: 'Suck: the fan pulls in a huge mass of air. Most air bypasses the core, and makes most of the thrust.' },
-  { from: 15.4, to: 17.3, text: 'Squeeze: stage after stage compresses the air about 40 times, heating it.' },
-  { from: 17.4, to: 19.2, text: 'Bang: fuel burns continuously, hotter than the turbine metal’s melting point.' },
+  { from: 0.2, to: 4.4, text: 'Un turbofán: un ventilador gigante impulsado por un motor a reacción en su núcleo.' },
+  { from: 4.6, to: 9.2, text: 'Ábrelo en corte: el aire entra por delante, el combustible arde en el medio y el empuje sale por detrás.' },
+  { from: 9.4, to: 11.0, text: 'Dos ejes, uno dentro del otro, girando a distintas velocidades.' },
+  { from: 11.1, to: 15.3, text: 'Aspirar: el ventilador aspira una enorme masa de aire. La mayor parte rodea el núcleo y produce la mayor parte del empuje.' },
+  { from: 15.4, to: 17.3, text: 'Comprimir: etapa tras etapa, el aire se comprime unas 40 veces y se calienta.' },
+  { from: 17.4, to: 19.2, text: 'Explotar: el combustible arde sin parar, más caliente que el punto de fusión del metal de la turbina.' },
   {
     from: 19.3,
     to: 22.9,
-    text: 'The blades survive with cooling air and heat-resistant coatings. Blow: hot gas spins the turbines, then blasts out the back.',
+    text: 'Los álabes sobreviven con aire de refrigeración y recubrimientos resistentes al calor. Expulsar: el gas caliente hace girar las turbinas y luego sale disparado por detrás.',
   },
-  { from: 23.1, to: 29.0, text: 'Suck, squeeze, bang, blow: all happening at once, continuously.' },
+  { from: 23.1, to: 29.0, text: 'Aspirar, comprimir, explotar, expulsar: todo ocurre a la vez, sin parar.' },
 ];
 
 // Camera path (world space). Catmull-Rom through these in order.
@@ -77,27 +77,27 @@ export const STAGE_GLOW = {
 // `show` is the tour time window; `when` is an extra condition on the scene state;
 // `inner` marks parts hidden inside the core, whose labels wait until the engine is opened.
 export const LABELS = [
-  { id: 'note', part: 'fan', at: [0.15, 0.0, 0.0], off: [-150, -34], kind: 'note', title: 'Rotation shown slowed', show: [0.8, 30] },
-  { id: 'fan', part: 'fan', at: [1.0, -0.95, 0.15], off: [-170, 62], title: 'Fan', sub: () => 'Intake: ambient air · PR 1:1', show: [7.2, 30], when: (s) => (s.jet ?? 0) < 0.5 },
-  { id: 'lpc', inner: true, part: 'lpCompressor', at: [1.85, -0.38, 0.0], off: [-40, 82], title: 'LP compressor', show: [7.6, 30] },
-  { id: 'lps', inner: true, part: 'shafts', at: [2.2, 0.0, 0.0], off: [-100, 126], title: 'LP shaft', cls: 'lp', sub: () => 'Low-pressure spool', show: [8.6, 30] },
-  { id: 'byp', part: 'bypassTop', at: [3.0, 1.05, 0.0], off: [-150, -66], title: 'Bypass duct', show: [7.4, 30], when: (s) => (s.jet ?? 0) < 0.5 },
+  { id: 'note', part: 'fan', at: [0.15, 0.0, 0.0], off: [-150, -34], kind: 'note', title: 'Rotación mostrada en cámara lenta', show: [0.8, 30] },
+  { id: 'fan', part: 'fan', at: [1.0, -0.95, 0.15], off: [-170, 62], title: 'Ventilador', sub: () => 'Entrada: aire ambiente · RP 1:1', show: [7.2, 30], when: (s) => (s.jet ?? 0) < 0.5 },
+  { id: 'lpc', inner: true, part: 'lpCompressor', at: [1.85, -0.38, 0.0], off: [-40, 82], title: 'Compresor de baja presión', show: [7.6, 30] },
+  { id: 'lps', inner: true, part: 'shafts', at: [2.2, 0.0, 0.0], off: [-100, 126], title: 'Eje de baja presión', cls: 'lp', sub: () => 'Eje de baja presión', show: [8.6, 30] },
+  { id: 'byp', part: 'bypassTop', at: [3.0, 1.05, 0.0], off: [-150, -66], title: 'Conducto de derivación', show: [7.4, 30], when: (s) => (s.jet ?? 0) < 0.5 },
   {
-    id: 'hpc', inner: true, part: 'hpCompressor', at: [3.3, 0.45, 0.0], off: [-10, -118], title: 'HP compressor',
-    sub: (s) => `Exit ≈ ${Math.round(s.hpcT)} °C · PR ≈ ${Math.round(s.hpcPR)}:1 <em>approx.</em>`, show: [8.2, 30],
+    id: 'hpc', inner: true, part: 'hpCompressor', at: [3.3, 0.45, 0.0], off: [-10, -118], title: 'Compresor de alta presión',
+    sub: (s) => `Salida ≈ ${Math.round(s.hpcT)} °C · RP ≈ ${Math.round(s.hpcPR)}:1 <em>aprox.</em>`, show: [8.2, 30],
   },
   {
-    id: 'cmb', inner: true, part: 'combustor', at: [4.5, 0.42, 0.0], off: [130, -104], title: 'Combustor',
-    sub: (s) => `Gas ${s.gasT > 1480 ? '>' : '≈'} ${s.gasT > 1480 ? '1,500' : fmt(Math.round(s.gasT / 10) * 10)} °C <em>approx.</em>`, show: [8.4, 30],
+    id: 'cmb', inner: true, part: 'combustor', at: [4.5, 0.42, 0.0], off: [130, -104], title: 'Cámara de combustión',
+    sub: (s) => `Gas ${s.gasT > 1480 ? '>' : '≈'} ${s.gasT > 1480 ? '1,500' : fmt(Math.round(s.gasT / 10) * 10)} °C <em>aprox.</em>`, show: [8.4, 30],
   },
-  { id: 'hps', inner: true, part: 'shafts', at: [3.9, -0.2, 0.0], off: [70, 112], title: 'HP shaft', cls: 'hp', sub: () => 'High-pressure spool', show: [8.8, 30] },
-  { id: 'hpt', inner: true, part: 'hpTurbine', at: [5.35, -0.42, 0.0], off: [150, 46], title: 'HP turbine', show: [8.6, 30] },
-  { id: 'lpt', inner: true, part: 'lpTurbine', at: [6.1, 0.45, 0.0], off: [130, -64], title: 'LP turbine', show: [8.4, 30] },
-  { id: 'exh', part: 'lpTurbine', at: [7.05, 0.0, 0.0], off: [96, 122], title: 'Exhaust nozzle', sub: () => 'Still hot · leaving through the nozzle', show: [8.8, 30] },
+  { id: 'hps', inner: true, part: 'shafts', at: [3.9, -0.2, 0.0], off: [70, 112], title: 'Eje de alta presión', cls: 'hp', sub: () => 'Eje de alta presión', show: [8.8, 30] },
+  { id: 'hpt', inner: true, part: 'hpTurbine', at: [5.35, -0.42, 0.0], off: [150, 46], title: 'Turbina de alta presión', show: [8.6, 30] },
+  { id: 'lpt', inner: true, part: 'lpTurbine', at: [6.1, 0.45, 0.0], off: [130, -64], title: 'Turbina de baja presión', show: [8.4, 30] },
+  { id: 'exh', part: 'lpTurbine', at: [7.05, 0.0, 0.0], off: [96, 122], title: 'Tobera de escape', sub: () => 'Aún caliente · sale por la tobera', show: [8.8, 30] },
   {
     id: 'thr', part: 'thrust', at: [1.6, 0.0, 0.0], off: [-10, -86], cls: 'thrust',
-    title: (s) => ((s.reverse ?? 0) > 0.5 ? 'Reverse thrust' : 'Thrust'),
-    sub: (s) => ((s.reverse ?? 0) > 0.5 ? 'Pushes forwards: slows the aircraft' : 'Newton’s third law'),
+    title: (s) => ((s.reverse ?? 0) > 0.5 ? 'Empuje inverso' : 'Empuje'),
+    sub: (s) => ((s.reverse ?? 0) > 0.5 ? 'Empuja hacia adelante: frena el avión' : 'Tercera ley de Newton'),
     show: [24.2, 30], when: (s) => s.thrustAlpha > 0.4,
   },
 
@@ -105,36 +105,36 @@ export const LABELS = [
   // `part: 'aircraft'` anchors in aircraft coordinates. `show` is in the aircraft film's time;
   // `acView` is the Aircraft mode's current view (unset while the film is playing).
   {
-    id: 'a-air', set: 'aircraft', part: 'aircraft', at: [-13.6, FUSE_Y + 2.5, FUSE_Z + 0.6], off: [40, -84], title: 'Cabin air',
-    sub: () => 'Fresh from the engines, in along the ceiling', show: [7.2, 10.2], when: (s) => (s.cabin ?? 0) > 0.6,
+    id: 'a-air', set: 'aircraft', part: 'aircraft', at: [-13.6, FUSE_Y + 2.5, FUSE_Z + 0.6], off: [40, -84], title: 'Aire de cabina',
+    sub: () => 'Recién salido de los motores, entra por el techo', show: [7.2, 10.2], when: (s) => (s.cabin ?? 0) > 0.6,
   },
   {
-    id: 'a-hold', set: 'aircraft', part: 'aircraft', at: [-12, FUSE_Y - 1.9, FUSE_Z + 1.2], off: [150, 70], title: 'Cargo hold',
-    sub: () => 'Containers under the floor', show: [7.6, 10.2], when: (s) => (s.cabin ?? 0) > 0.6,
+    id: 'a-hold', set: 'aircraft', part: 'aircraft', at: [-12, FUSE_Y - 1.9, FUSE_Z + 1.2], off: [150, 70], title: 'Bodega de carga',
+    sub: () => 'Contenedores bajo el piso', show: [7.6, 10.2], when: (s) => (s.cabin ?? 0) > 0.6,
   },
   {
-    id: 'a-gear', set: 'aircraft', part: 'aircraft', at: [MAIN_GEAR.x, -0.7, FUSE_Z + MAIN_GEAR.out], off: [-170, -50], title: 'Main landing gear',
-    sub: () => 'Eight wheels carry nine-tenths of the weight', show: [14.6, 16.1], when: (s) => s.gear > 0.7 && on(s, 'wing'),
+    id: 'a-gear', set: 'aircraft', part: 'aircraft', at: [MAIN_GEAR.x, -0.7, FUSE_Z + MAIN_GEAR.out], off: [-170, -50], title: 'Tren de aterrizaje principal',
+    sub: () => 'Ocho ruedas cargan nueve décimas del peso', show: [14.6, 16.1], when: (s) => s.gear > 0.7 && on(s, 'wing'),
   },
   {
-    id: 'a-nose', set: 'aircraft', part: 'aircraft', at: [NOSE_GEAR.x, -0.9, FUSE_Z], off: [-110, -60], title: 'Nose gear',
-    sub: () => 'Steers on the ground', show: [14.6, 16.1], when: (s) => s.gear > 0.7 && on(s, 'wing'),
+    id: 'a-nose', set: 'aircraft', part: 'aircraft', at: [NOSE_GEAR.x, -0.9, FUSE_Z], off: [-110, -60], title: 'Tren de nariz',
+    sub: () => 'Dirige en tierra', show: [14.6, 16.1], when: (s) => s.gear > 0.7 && on(s, 'wing'),
   },
   {
     id: 'a-slat', set: 'aircraft', part: 'aircraft', at: [wingX(9, 0.02) - 0.3, wingY(9, 0.02, 1), 9], off: [-120, -70], title: 'Slats',
-    sub: () => 'Slide forward from the leading edge', show: [18.2, 20.0], when: (s) => s.flaps > 0.4 && on(s, 'wing'),
+    sub: () => 'Se deslizan hacia adelante desde el borde de ataque', show: [18.2, 20.0], when: (s) => s.flaps > 0.4 && on(s, 'wing'),
   },
   {
     id: 'a-flap', set: 'aircraft', part: 'aircraft', at: [wingX(1, 0.92) + 0.4, wingY(1, 0.92, 1) - 0.5, 1], off: [120, 60], title: 'Flaps',
-    sub: () => 'A bigger, more curved wing', show: [18.6, 20.0], when: (s) => s.flaps > 0.4 && on(s, 'wing'),
+    sub: () => 'Un ala más grande y más curva', show: [18.6, 20.0], when: (s) => s.flaps > 0.4 && on(s, 'wing'),
   },
   {
     id: 'a-spoil', set: 'aircraft', part: 'aircraft', at: [wingX(5.8, 0.7), wingY(5.8, 0.7, 1) + 0.5, 5.8], off: [130, -70], title: 'Spoilers',
-    sub: () => 'Dump the lift onto the wheels', show: [24.4, 27.4], when: (s) => s.spoilers > 0.5 && on(s, 'wing'),
+    sub: () => 'Descargan la sustentación sobre las ruedas', show: [24.4, 27.4], when: (s) => s.spoilers > 0.5 && on(s, 'wing'),
   },
   {
-    id: 'a-rev', set: 'aircraft', part: 'aircraft', at: [ENGINE_X + 3.6, 1.72, 0.2], off: [-150, -90], title: 'Thrust reverser',
-    sub: () => 'Fan air thrown forwards', show: [25.0, 27.4], when: (s) => (s.reverse ?? 0) > 0.5 && on(s, 'wing'),
+    id: 'a-rev', set: 'aircraft', part: 'aircraft', at: [ENGINE_X + 3.6, 1.72, 0.2], off: [-150, -90], title: 'Inversor de empuje',
+    sub: () => 'Aire del ventilador lanzado hacia adelante', show: [25.0, 27.4], when: (s) => (s.reverse ?? 0) > 0.5 && on(s, 'wing'),
   },
 ];
 // true while the film plays, or while the Aircraft mode is on one of these views
@@ -161,5 +161,5 @@ export const VIEWS = {
 export const cutFromSlider = (u) => (u <= 0.5 ? 1.78 * (1 - u / 0.5) : -1.3 * ((u - 0.5) / 0.5)) - 0.01;
 
 function fmt(n) {
-  return n.toLocaleString('en-US');
+  return n.toLocaleString('es-MX');
 }

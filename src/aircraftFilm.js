@@ -16,23 +16,23 @@ const TAXI = 7;
 const ROLL_TIME = 9.4; // seconds from touchdown to taxi speed
 
 export const AIRCRAFT_MARKERS = [
-  { t: 0, label: 'Power' },
-  { t: 4.6, label: 'Cabin air' },
-  { t: 10.9, label: 'Wheels' },
+  { t: 0, label: 'Potencia' },
+  { t: 4.6, label: 'Aire de cabina' },
+  { t: 10.9, label: 'Ruedas' },
   { t: 16.3, label: 'Flaps' },
-  { t: 20.2, label: 'Touchdown' },
-  { t: 27.6, label: 'Stop' },
+  { t: 20.2, label: 'Aterrizaje' },
+  { t: 27.6, label: 'Parada' },
 ];
 export const AIRCRAFT_TICKS = [1.6, 2.4, 3.2, 4.6, 7.2, 10.9, 12.3, 15.6, 16.3, 19.6, 20.2, 22, 23.6, 24.8, 27.6, 30.4];
 
 export const AIRCRAFT_CAPTIONS = [
-  { from: 0.3, to: 4.4, text: 'Four engines do more than push. They power everything else on board.' },
-  { from: 4.8, to: 10.6, text: 'The air you breathe is bled from their compressors, cooled, and fed to the cabin.' },
-  { from: 11.2, to: 16.1, text: 'Pumps on the engines drive the hydraulics. Wheels down.' },
-  { from: 16.4, to: 20.0, text: 'Slats and flaps reshape the wing, so it can fly slowly enough to land.' },
-  { from: 20.4, to: 23.4, text: 'Touchdown, at about 260 km/h.' },
-  { from: 23.7, to: 27.4, text: 'Spoilers kill the lift. Reversers throw the fan air forwards.' },
-  { from: 27.8, to: 31.6, text: 'From 260 km/h to walking pace in half a minute. The engines powered all of it.' },
+  { from: 0.3, to: 4.4, text: 'Cuatro motores hacen más que empujar. Alimentan todo lo demás a bordo.' },
+  { from: 4.8, to: 10.6, text: 'El aire que respiras sale de sus compresores, se enfría y llega a la cabina.' },
+  { from: 11.2, to: 16.1, text: 'Las bombas de los motores impulsan la hidráulica. Ruedas abajo.' },
+  { from: 16.4, to: 20.0, text: 'Los slats y los flaps remodelan el ala, para que pueda volar lo bastante despacio para aterrizar.' },
+  { from: 20.4, to: 23.4, text: 'Aterrizaje, a unos 260 kilómetros por hora.' },
+  { from: 23.7, to: 27.4, text: 'Los spoilers eliminan la sustentación. Los inversores lanzan el aire del ventilador hacia adelante.' },
+  { from: 27.8, to: 31.6, text: 'De 260 kilómetros por hora a paso de peatón en medio minuto. Los motores alimentaron todo eso.' },
 ];
 
 // Camera: a film of separate shots. Each one is a slow move from `a` to `b`; shots are joined by cuts.

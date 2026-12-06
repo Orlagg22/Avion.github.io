@@ -5,130 +5,132 @@
 export const AIRCRAFT_PARTS = [
   {
     id: 'cabinAir',
-    name: 'Cabin air',
+    name: 'Aire de cabina',
     what:
-      'At cruising height the outside air is too thin to breathe and bitterly cold. So air is taken, or "bled", from the engines’ compressors, already squeezed and hot. Air-conditioning packs in the belly cool it, it is mixed with filtered cabin air, and it flows in along the ceiling and out at floor level. A valve at the back lets air out at just the rate that holds the pressure.',
+      'A altura de crucero, el aire exterior es demasiado fino para respirar y muy frío. Así que se toma aire, o se "sangra", de los compresores de los motores, ya comprimido y caliente. Los paquetes de aire acondicionado en la panza lo enfrían, se mezcla con aire filtrado de la cabina y entra por el techo y sale a nivel del piso. Una válvula atrás deja salir el aire justo al ritmo que mantiene la presión.',
     stats: [
-      ['Bleed air', '≈ 200 °C as it leaves the engine'],
-      ['Cabin pressure', 'like standing at ≈ 2,000 m'],
-      ['All the air replaced', 'every 2 to 3 minutes'],
-      ['Outside at cruise', '≈ −55 °C, a quarter of sea-level pressure'],
+      ['Aire de sangrado', '≈ 200 °C al salir del motor'],
+      ['Presión de cabina', 'como estar a ≈ 2000 m'],
+      ['Todo el aire renovado', 'cada 2 a 3 minutos'],
+      ['Afuera en crucero', '≈ −55 °C, un cuarto de la presión a nivel del mar'],
     ],
-    poweredBy: 'Compressed air bled from the engines. The Boeing 787 is the exception: it uses electric compressors instead.',
+    poweredBy: 'Aire comprimido sangrado de los motores. El Boeing 787 es la excepción: usa compresores eléctricos.',
   },
   {
     id: 'fuselage',
-    name: 'Pressure cabin',
+    name: 'Cabina presurizada',
     what:
-      'The fuselage is a pressure vessel: a thin tube of aluminium or carbon fibre, with a hoop frame every half metre and stringers running along it. In cruise the air inside pushes outwards with about six tonnes on every square metre of skin. Under the passenger floor is the hold, for baggage and cargo containers.',
+      'El fuselaje es un recipiente a presión: un tubo delgado de aluminio o fibra de carbono, con un marco circular cada medio metro y largueros a lo largo. En crucero, el aire interior empuja hacia afuera con unas seis toneladas por cada metro cuadrado de piel. Bajo el piso de pasajeros está la bodega, para equipaje y contenedores de carga.',
     stats: [
-      ['Skin thickness', '≈ 2 mm of aluminium'],
-      ['Pressure difference', '≈ 0.6 bar'],
-      ['Seats across, here', '10 (3-4-3)'],
+      ['Grosor de la piel', '≈ 2 mm de aluminio'],
+      ['Diferencia de presión', '≈ 0.6 bar'],
+      ['Asientos de ancho, aquí', '10 (3-4-3)'],
     ],
-    poweredBy: 'Kept inflated by the same bleed air you breathe.',
+    poweredBy: 'Se mantiene inflada con el mismo aire de sangrado que respiras.',
   },
   {
     id: 'gear',
-    name: 'Landing gear',
+    name: 'Tren de aterrizaje',
     what:
-      'Three legs carry the whole aircraft. The two main legs under the wing roots take about nine-tenths of the weight; the nose leg steers. Each leg is a shock absorber, a cylinder of oil and nitrogen that soaks up the touchdown. In flight they fold away behind doors to keep the airflow clean.',
+      'Tres patas cargan todo el avión. Las dos patas principales bajo las raíces del ala llevan unas nueve décimas del peso; la pata de nariz dirige. Cada pata es un amortiguador, un cilindro de aceite y nitrógeno que absorbe el aterrizaje. En vuelo se pliegan detrás de puertas para mantener el flujo de aire limpio.',
     stats: [
-      ['Wheels', '10: two on the nose, eight on the mains'],
-      ['Touchdown speed', '≈ 260 km/h'],
-      ['Time to extend', '≈ 15 seconds'],
-      ['Brakes', 'carbon discs, can pass 500 °C'],
+      ['Ruedas', '10: dos en la nariz, ocho en las principales'],
+      ['Velocidad de aterrizaje', '≈ 260 km/h'],
+      ['Tiempo de extensión', '≈ 15 segundos'],
+      ['Frenos', 'discos de carbono, pueden pasar de 500 °C'],
     ],
-    poweredBy: 'Hydraulic pressure from pumps driven by the engines. If that fails, the legs can be released to fall under their own weight.',
+    poweredBy: 'Presión hidráulica de bombas impulsadas por los motores. Si falla, las patas pueden soltarse y caer por su propio peso.',
   },
   {
     id: 'flaps',
-    name: 'Slats and flaps',
+    name: 'Slats y flaps',
     what:
-      'A wing shaped to cruise at 900 km/h cannot hold the aircraft up at landing speed. So it changes shape: slats slide forward from the leading edge, flaps slide back and down from the trailing edge, and the wing becomes bigger and more curved. The gaps they open let air through, which keeps the flow stuck to the wing.',
+      'Un ala hecha para volar a 900 km/h no puede sostener el avión a velocidad de aterrizaje. Así que cambia de forma: los slats se deslizan hacia adelante desde el borde de ataque, los flaps hacia atrás y hacia abajo desde el borde de salida, y el ala se vuelve más grande y más curva. Los huecos que abren dejan pasar el aire, lo que mantiene el flujo pegado al ala.',
     stats: [
-      ['Extra lift', 'up to ≈ 80 %'],
-      ['Landing without them', '≈ 100 km/h faster'],
-      ['Flap angle for landing', '≈ 30 to 35°'],
+      ['Sustentación extra', 'hasta ≈ 80 %'],
+      ['Aterrizar sin ellos', '≈ 100 km/h más rápido'],
+      ['Ángulo de flaps para aterrizar', '≈ 30 a 35°'],
     ],
-    poweredBy: 'Hydraulic motors, or electric ones on newer aircraft. Either way the power comes from the engines.',
+    poweredBy: 'Motores hidráulicos, o eléctricos en aviones más nuevos. De cualquier forma, la energía viene de los motores.',
   },
   {
     id: 'spoilers',
     name: 'Spoilers',
     what:
-      'Panels on top of the wing that flip up the moment the wheels touch. They break up the airflow so the wing stops lifting. That puts the weight onto the wheels, where the brakes can use it, and adds drag. In flight a few of them also help the aircraft roll and slow down.',
+      'Paneles sobre el ala que se levantan en el momento en que las ruedas tocan. Rompen el flujo de aire para que el ala deje de sustentar. Eso pone el peso sobre las ruedas, donde los frenos pueden usarlo, y añade resistencia. En vuelo, algunos también ayudan al avión a girar y a frenar.',
     stats: [
-      ['Lift lost', 'most of it, within a second'],
-      ['Angle', 'up to ≈ 50°'],
-      ['Panels', '10 on each wing, here'],
+      ['Sustentación perdida', 'casi toda, en un segundo'],
+      ['Ángulo', 'hasta ≈ 50°'],
+      ['Paneles', '10 en cada ala, aquí'],
     ],
-    poweredBy: 'Hydraulic jacks.',
+    poweredBy: 'Gatos hidráulicos.',
   },
   {
     id: 'reverser',
-    name: 'Thrust reversers',
+    name: 'Inversores de empuje',
     what:
-      'The back half of each engine cowl slides rearwards. Doors inside swing shut across the bypass duct, and the fan air escapes sideways through angled vanes, thrown forwards. The hot core jet still pushes back, but the big fan stream now pushes against the motion.',
+      'La mitad trasera de cada carcasa del motor se desliza hacia atrás. Las puertas interiores se cierran sobre el conducto de derivación y el aire del ventilador escapa de lado por álabes inclinados, lanzado hacia adelante. El chorro caliente del núcleo sigue empujando hacia atrás, pero la gran corriente del ventilador ahora empuja contra el movimiento.',
     stats: [
-      ['Share of the stopping', '≈ 10 to 20 % on a dry runway, more on a wet one'],
-      ['Used above', '≈ 110 km/h'],
-      ['Air that is turned', 'the bypass stream only'],
+      ['Parte del frenado', '≈ 10 a 20 % en pista seca, más en pista mojada'],
+      ['Se usa por encima de', '≈ 110 km/h'],
+      ['Aire que se desvía', 'solo la corriente de derivación'],
     ],
-    poweredBy: 'Hydraulic or electric actuators open them. The push itself is the engine’s own.',
+    poweredBy: 'Actuadores hidráulicos o eléctricos los abren. El empuje en sí es del propio motor.',
   },
   {
     id: 'hydraulic',
-    name: 'Hydraulics',
+    name: 'Hidráulica',
     what:
-      'The muscle of the aircraft. Each engine turns a pump through the gearbox on its side, and the pumps keep oil under enormous pressure in three separate circuits. That pressure moves the landing gear, the flaps, the spoilers, the brakes and the flight controls. Three circuits mean that losing one, or two, still leaves the aircraft flyable.',
+      'El músculo del avión. Cada motor gira una bomba por la caja de engranajes de su lado, y las bombas mantienen el aceite bajo una presión enorme en tres circuitos separados. Esa presión mueve el tren de aterrizaje, los flaps, los spoilers, los frenos y los controles de vuelo. Tres circuitos significan que perder uno, o dos, deja el avión volando.',
     stats: [
-      ['Pressure', '≈ 200 bar (3,000 psi)'],
-      ['Separate circuits', '3'],
-      ['Moves', 'gear, flaps, spoilers, brakes, controls'],
+      ['Presión', '≈ 200 bar (3000 psi)'],
+      ['Circuitos separados', '3'],
+      ['Mueve', 'tren, flaps, spoilers, frenos, controles'],
     ],
-    poweredBy: 'Pumps driven by the engines, with electric pumps and a wind-driven turbine as back-up.',
+    poweredBy: 'Bombas impulsadas por los motores, con bombas eléctricas y una turbina impulsada por el viento como respaldo.',
   },
   {
     id: 'electric',
-    name: 'Electricity',
+    name: 'Electricidad',
     what:
-      'Each engine also turns a generator. Between them they supply everything from the flight computers and the cockpit displays to the galley ovens and the reading lights. On the ground, and as a back-up in the air, a small extra turbine in the tail (the APU) can do the same job.',
+      'Cada motor también gira un generador. Entre ellos alimentan todo, desde las computadoras de vuelo y las pantallas de la cabina hasta los hornos de la cocina y las luces de lectura. En tierra, y como respaldo en el aire, una pequeña turbina extra en la cola (la APU) puede hacer el mismo trabajo.',
     stats: [
-      ['Each generator', '≈ 90 kVA, enough for a street of houses'],
-      ['Supply', '115 volts at 400 Hz'],
-      ['Back-ups', 'the APU, batteries, a wind-driven turbine'],
+      ['Cada generador', '≈ 90 kVA, suficiente para una calle de casas'],
+      ['Suministro', '115 voltios a 400 Hz'],
+      ['Respaldos', 'la APU, baterías, una turbina impulsada por el viento'],
     ],
-    poweredBy: 'Generators on the engines’ gearboxes.',
+    poweredBy: 'Generadores en las cajas de engranajes de los motores.',
   },
   {
     id: 'cockpit',
-    name: 'Flight deck',
+    name: 'Cabina de vuelo',
     what:
-      'From here the engines are four thrust levers and a column of numbers. A lever does not open a fuel tap directly: it asks that engine’s computer for a thrust, and the computer works out the fuel. The pilots watch fan speed (N1), exhaust temperature (EGT), core speed (N2) and fuel flow.',
+      'Desde aquí, los motores son cuatro palancas de empuje y una columna de números. Una palanca no abre directamente una llave de combustible: le pide a la computadora de ese motor un empuje, y la computadora calcula el combustible. Los pilotos vigilan la velocidad del ventilador (N1), la temperatura de escape (EGT), la velocidad del núcleo (N2) y el flujo de combustible.',
     stats: [
-      ['Thrust levers', 'one for each engine'],
-      ['Main thrust reading', 'N1, the fan speed'],
-      ['Limit watched most', 'EGT, the exhaust temperature'],
+      ['Palancas de empuje', 'una por cada motor'],
+      ['Lectura principal de empuje', 'N1, la velocidad del ventilador'],
+      ['Límite más vigilado', 'EGT, la temperatura de escape'],
     ],
-    poweredBy: 'Electricity from the engines’ generators.',
+    poweredBy: 'Electricidad de los generadores de los motores.',
   },
 ];
 
 export const AIRCRAFT_PART_BY_ID = Object.fromEntries(AIRCRAFT_PARTS.map((p) => [p.id, p]));
 
-// Camera homes (world space) for the Aircraft mode's four views.
+// Camera homes (world space) for the Aircraft mode's views.
 export const AIRCRAFT_VIEWS = {
   overview: { pos: [-56, 13, 40], target: [-1, 2.5, -12], fov: 36 },
   wing: { pos: [-20, 3.2, 31], target: [3, 0.8, -8], fov: 38 },
   cabin: { pos: [-30, 10.5, 5], target: [-13.5, 3.2, -12.5], fov: 36 },
   cockpit: { pos: [-0.4, 1.2, 8.4], target: [0.5, -0.5, 0], fov: 40 },
+  // all four engines in one frame, from the front and the near side
+  engines: { pos: [-20, 4, 8], target: [-0.5, 0.5, -13.5], fov: 48 },
 };
 
 // Markers on the whole-aircraft view. `at` is in aircraft coordinates.
 export const HOTSPOTS = [
-  { id: 'engine', label: 'Engine', at: [-2.6, 0.2, 1.7], go: 'explore' },
-  { id: 'wing', label: 'Wing and wheels', at: [9.5, 3.7, 6.5], view: 'wing' },
-  { id: 'cabin', label: 'Cabin', at: [-13.5, 7.0, -12.4], view: 'cabin' },
-  { id: 'cockpit', label: 'Flight deck', at: [-24.4, 5.7, -12.6], view: 'cockpit' },
+  { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
+  { id: 'wing', label: 'Ala y ruedas', at: [9.5, 3.7, 6.5], view: 'wing' },
+  { id: 'cabin', label: 'Cabina', at: [-13.5, 7.0, -12.4], view: 'cabin' },
+  { id: 'cockpit', label: 'Cabina de vuelo', at: [-24.4, 5.7, -12.6], view: 'cockpit' },
 ];

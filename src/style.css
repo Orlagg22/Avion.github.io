@@ -379,6 +379,14 @@ body[data-mode='aircraft'] #aircraft-panel { display: block; }
 .seg.grid2 button { text-align: center; padding: 8px 4px; font-size: 12px; }
 .seg.grid2 button:nth-child(odd) { border-left: 0; }
 .seg.grid2 button:nth-child(n + 3) { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+
+/* the four-engine sync read-out in the Aircraft panel */
+#ac-engines .eng-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-dim); }
+#ac-engines .eng-row span { width: 52px; flex: none; }
+#ac-engines .eng-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+#ac-engines .eng-bar i { display: block; height: 100%; width: 0%; background: var(--suck); border-radius: 3px; transition: width 0.25s ease; }
+#ac-engines.rev .eng-bar i { background: var(--blow); }
+#ac-engines output { color: var(--ink); font-weight: 600; }
 /* the three things an engine gives besides thrust, colour-coded like their lines on the aircraft */
 .sys i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; }
 .sys.air i { background: linear-gradient(90deg, #ff9d4d, #6fc3ff); }
@@ -892,12 +900,19 @@ body:not([data-mode='tour']) #transport { display: none; }
   display: grid; place-items: center;
   background: #2a2146;
   color: var(--ink-dim);
-  letter-spacing: 0.2em;
-  font-size: 12px;
-  text-transform: uppercase;
   transition: opacity 0.6s ease;
 }
 #loading.done { opacity: 0; pointer-events: none; }
+#loading .load-inner { display: grid; place-items: center; gap: 14px; text-align: center; }
+#loading .load-brand { color: var(--ink); font-weight: 700; letter-spacing: 0.28em; font-size: 15px; }
+#loading .load-brand b { color: #7fb4ff; }
+#loading .load-spin {
+  width: 44px; height: 44px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.16); border-top-color: #7fb4ff;
+  animation: loadspin 0.9s linear infinite;
+}
+@keyframes loadspin { to { transform: rotate(360deg); } }
+#loading .load-text { letter-spacing: 0.2em; font-size: 12px; text-transform: uppercase; }
 
 /* ───────── smaller screens ───────── */
 @media (max-width: 1100px) {

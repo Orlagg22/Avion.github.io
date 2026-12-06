@@ -105,9 +105,9 @@ export function createRide({ xp, getEngine, getFit = () => 1, onEnd }) {
       const text = `${st.name}|${at.p.toFixed(1)}|${Math.round(at.t / 5)}|${Math.round(at.v / 5)}`;
       if (text !== lastText) {
         lastText = text;
-        station.textContent = x < -0.3 ? 'Outside air' : st.name;
+        station.textContent = x < -0.3 ? 'Aire exterior' : st.name;
         outP.textContent = `${at.p.toFixed(at.p < 10 ? 1 : 0)} ×`;
-        outT.textContent = `${(Math.round(at.t / 5) * 5).toLocaleString('en-US')} °C`;
+        outT.textContent = `${(Math.round(at.t / 5) * 5).toLocaleString('es-MX')} °C`;
         outV.textContent = `${Math.round(at.v / 5) * 5} m/s`;
       }
       fill.style.width = `${(state.u * 100).toFixed(1)}%`;

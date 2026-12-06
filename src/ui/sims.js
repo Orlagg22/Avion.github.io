@@ -21,15 +21,15 @@ const blankSim = () => ({ n1: 0, n2: 0, egt: 20, ff: 0, vib: 0, flame: 0, torch:
 
 // what the coach says at each point of a start: [what to do, why]
 const COACH = {
-  bleed: ['Open the bleed air.', 'The starter is a small air turbine. It needs compressed air, from the little turbine in the tail or from an engine that is already running.'],
-  starter: ['Open the starter.', 'Air now spins the core. Watch N2 climb.'],
-  wait: [`Wait for ${START.fuelAt} % N2.`, 'The core has to be moving enough air before any fuel goes in.'],
-  ign: ['Ignition on.', 'Igniters spark inside the combustor, like spark plugs that stay on.'],
-  fuel: ['Fuel on.', 'With air moving and a spark ready, it will light at once.'],
-  light: ['Wait for the flame to catch.', ''],
-  spool: ['Light-off. Keep the starter helping.', 'The exhaust temperature jumps, then eases as the core speeds up and pulls more air through.'],
-  release: ['Starter off.', `Past about ${START.starterOff} % N2 the engine can drive itself.`],
-  settle: ['Let it settle at idle.', ''],
+  bleed: ['Abre el aire de sangrado.', 'El arrancador es una pequeña turbina de aire. Necesita aire comprimido, de la pequeña turbina en la cola o de un motor que ya está en marcha.'],
+  starter: ['Abre el arrancador.', 'El aire ahora gira el núcleo. Mira cómo sube N2.'],
+  wait: [`Espera a ${START.fuelAt} % de N2.`, 'El núcleo tiene que estar moviendo suficiente aire antes de que entre combustible.'],
+  ign: ['Encendido prendido.', 'Los ignitores echan chispas dentro de la cámara de combustión, como bujías que se quedan prendidas.'],
+  fuel: ['Combustible abierto.', 'Con aire moviéndose y una chispa lista, se encenderá de inmediato.'],
+  light: ['Espera a que prenda la llama.', ''],
+  spool: ['Encendido. Mantén el arrancador ayudando.', 'La temperatura de escape salta y luego baja a medida que el núcleo acelera y jala más aire.'],
+  release: ['Arrancador apagado.', `Pasado cerca de ${START.starterOff} % de N2, el motor puede impulsarse solo.`],
+  settle: ['Déjalo estabilizarse en ralentí.', ''],
 };
 const NEXT_SWITCH = { bleed: 'bleed', starter: 'starter', ign: 'ign', fuel: 'fuel', release: 'starter' };
 
@@ -85,8 +85,8 @@ export function createStartGame({ out, cockpit, onResult }) {
       cockpit.setSwitches(s, coach.checked && s.state === 'running' ? NEXT_SWITCH[advice] ?? null : null);
       cockpit.setGauges({
         n1: s.n1, n2: s.n2, egt: s.egt, ff: s.ff, vib: state.vib, egtLimit: START.egtLimit,
-        status: s.state === 'done' ? 'RUNNING' : cranking && !s.lit ? 'CRANKING' : s.lit ? 'LIGHT-OFF' : '',
-        warn: s.egt > START.egtLimit ? [['EGT OVER START LIMIT']] : s.state === 'failed' ? [['START ABORTED', 'amber']] : [],
+        status: s.state === 'done' ? 'EN MARCHA' : cranking && !s.lit ? 'GIRANDO' : s.lit ? 'ENCENDIDO' : '',
+        warn: s.egt > START.egtLimit ? [['EGT SOBRE EL LÍMITE DE ARRANQUE']] : s.state === 'failed' ? [['ARRANQUE CANCELADO', 'amber']] : [],
       });
       time.textContent = `${s.t.toFixed(0)} s`;
 
@@ -94,10 +94,10 @@ export function createStartGame({ out, cockpit, onResult }) {
       if (key === lastAdvice) return;
       lastAdvice = key;
       if (s.state === 'done') {
-        msg.textContent = 'Engine running.';
+        msg.textContent = 'Motor en marcha.';
         setFeedback(
           feedback,
-          `Stable at idle in ${Math.round(s.t)} seconds. The exhaust temperature peaked at ${Math.round(s.peakEgt / 5) * 5} °C; the start limit is ${START.egtLimit}.`,
+          `Estable en ralentí en ${Math.round(s.t)} segundos. La temperatura de escape llegó a ${Math.round(s.peakEgt / 5) * 5} °C; el límite de arranque es ${START.egtLimit}.`,
           'good'
         );
         if (!reported) {
@@ -111,8 +111,8 @@ export function createStartGame({ out, cockpit, onResult }) {
         msg.textContent = COACH[advice][0];
         setFeedback(feedback, COACH[advice][1]);
       } else {
-        msg.textContent = 'Start the engine.';
-        setFeedback(feedback, 'No coach this time. Four switches; the gauges tell you when.');
+        msg.textContent = 'Arranca el motor.';
+        setFeedback(feedback, 'Sin guía esta vez. Cuatro interruptores; los medidores te dicen cuándo.');
       }
     },
   };
@@ -142,12 +142,12 @@ export function createFaultGame({ out, cockpit, onResult }) {
     t = 0;
     answered = false;
     out.focus = null;
-    count.textContent = `Fault ${i + 1} of ${order.length}`;
-    scoreEl.textContent = `Found ${score}`;
+    count.textContent = `Falla ${i + 1} de ${order.length}`;
+    scoreEl.textContent = `Encontradas ${score}`;
     ask.textContent = cur.clue;
-    setFeedback(feedback, 'Watch the engine and the display, then click the part at fault.');
+    setFeedback(feedback, 'Mira el motor y la pantalla, luego haz clic en la pieza que falla.');
     next.disabled = true;
-    next.textContent = i === order.length - 1 ? 'Finish' : 'Next';
+    next.textContent = i === order.length - 1 ? 'Terminar' : 'Siguiente';
   }
 
   function start() {
@@ -175,14 +175,14 @@ export function createFaultGame({ out, cockpit, onResult }) {
     finished = true;
     cur = null;
     out.focus = null;
-    count.textContent = 'Finished';
-    ask.textContent = `You found ${score} of ${order.length} faults.`;
+    count.textContent = 'Terminado';
+    ask.textContent = `Encontraste ${score} de ${order.length} fallas.`;
     setFeedback(
       feedback,
-      score === order.length ? 'Every one. You read an engine like a flight engineer.' : 'Each of these has happened in service, and each time the crew landed safely on the engines that were left.',
+      score === order.length ? 'Todas. Lees un motor como un ingeniero de vuelo.' : 'Cada una de estas ha pasado en servicio, y cada vez la tripulación aterrizó a salvo con los motores que quedaban.',
       score === order.length ? 'good' : ''
     );
-    next.textContent = 'Play again';
+    next.textContent = 'Jugar de nuevo';
     onResult?.({ game: 'fault', key: 'faults', score, total: order.length });
   });
 
@@ -200,9 +200,9 @@ export function createFaultGame({ out, cockpit, onResult }) {
       out.focus = cur.answer;
       const right = id === cur.answer || cur.also?.includes(id);
       if (right) score++;
-      scoreEl.textContent = `Found ${score}`;
+      scoreEl.textContent = `Encontradas ${score}`;
       ask.textContent = cur.title;
-      const lead = right ? 'Yes. ' : `Not the ${lc(PART_BY_ID[id].name)}: it is the ${lc(PART_BY_ID[cur.answer].name)}, now lit up. `;
+      const lead = right ? 'Sí. ' : `No es ${lc(PART_BY_ID[id].name)}: es ${lc(PART_BY_ID[cur.answer].name)}, ahora iluminada. `;
       setFeedback(feedback, lead + cur.explain, right ? 'good' : 'bad');
     },
     update(dt) {

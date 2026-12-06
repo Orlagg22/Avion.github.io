@@ -79,14 +79,14 @@ export const CRUISE = 0.75;
 // ───────────── along the engine ─────────────
 // Stations a parcel of air passes, front to back (engine-local x).
 export const STATIONS = [
-  { id: 'inlet', x: 0.0, name: 'Inlet', short: 'Inlet' },
-  { id: 'fan', x: 1.2, name: 'Fan', short: 'Fan' },
-  { id: 'lpc', x: 2.7, name: 'LP compressor', short: 'LP comp.' },
-  { id: 'hpc', x: 4.1, name: 'HP compressor', short: 'HP comp.' },
-  { id: 'combustor', x: 5.0, name: 'Combustor', short: 'Combustor' },
-  { id: 'hpt', x: 5.55, name: 'HP turbine', short: 'HP turb.' },
-  { id: 'lpt', x: 6.5, name: 'LP turbine', short: 'LP turb.' },
-  { id: 'nozzle', x: 7.3, name: 'Exhaust nozzle', short: 'Nozzle' },
+  { id: 'inlet', x: 0.0, name: 'Entrada', short: 'Entrada' },
+  { id: 'fan', x: 1.2, name: 'Ventilador', short: 'Ventilador' },
+  { id: 'lpc', x: 2.7, name: 'Compresor de baja presión', short: 'Comp. BP' },
+  { id: 'hpc', x: 4.1, name: 'Compresor de alta presión', short: 'Comp. AP' },
+  { id: 'combustor', x: 5.0, name: 'Cámara de combustión', short: 'Cámara de combustión' },
+  { id: 'hpt', x: 5.55, name: 'Turbina de alta presión', short: 'Turb. AP' },
+  { id: 'lpt', x: 6.5, name: 'Turbina de baja presión', short: 'Turb. BP' },
+  { id: 'nozzle', x: 7.3, name: 'Tobera de escape', short: 'Tobera' },
 ];
 export const X_END = 7.3;
 
@@ -154,12 +154,12 @@ export function profileAt(x, e, path = 'core') {
 /** Which station a point along the axis belongs to. */
 export function stationAt(x, path = 'core') {
   if (path === 'bypass') {
-    if (x < 0.2) return { id: 'inlet', name: 'Inlet' };
-    if (x < 1.5) return { id: 'fan', name: 'Fan' };
-    if (x < 6.0) return { id: 'bypass', name: 'Bypass duct' };
-    return { id: 'jet', name: 'Out the back' };
+    if (x < 0.2) return { id: 'inlet', name: 'Entrada' }
+    if (x < 1.5) return { id: 'fan', name: 'Ventilador' };
+    if (x < 6.0) return { id: 'bypass', name: 'Conducto de derivación' };
+    return { id: 'jet', name: 'Sale por detrás' };
   }
-  if (x < 0.2) return { id: 'inlet', name: 'Inlet' };
+  if (x < 0.2) return { id: 'inlet', name: 'Entrada' }
   for (const s of STATIONS.slice(1)) if (x <= s.x) return s;
-  return { id: 'jet', name: 'Out the back' };
+  return { id: 'jet', name: 'Sale por detrás' };
 }

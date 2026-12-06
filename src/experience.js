@@ -7,7 +7,7 @@ import { loadLivery, applyLivery } from './scene/livery.js';
 import { buildEngine } from './scene/engine.js';
 import { createAircraft } from './scene/aircraft.js';
 import { createGround } from './scene/ground.js';
-import { FUSE_Z, GROUND_Y, MAIN_GEAR } from './scene/airframe.js';
+import { FUSE_Z, GROUND_Y, MAIN_GEAR, ENGINE_Z } from './scene/airframe.js';
 import { createAirflow } from './scene/airflow.js';
 import { createEffects, createFanBlur } from './scene/effects.js';
 import { createScaleFigure, createTracer } from './scene/figure.js';
@@ -98,6 +98,18 @@ export async function createExperience(canvas) {
   airflow.layers.set(LAYER.OVERLAY); // drawn after ambient occlusion, like every other overlay
   rig.add(airflow);
 
+  // the other three engines get the same airflow, on the same clock: one stream per nacelle,
+  // so all four intakes and exhausts breathe together with the throttle
+  const airflowOthers = ENGINE_Z.slice(1).map((z) => {
+    const m = createAirflow();
+    m.position.set(ENGINE_X, 0, z);
+    m.userData.noPick = true;
+    m.layers.set(LAYER.OVERLAY);
+    rig.add(m);
+    return m;
+  });
+  const airflows = [airflow, ...airflowOthers];
+
   const ground = createGround(env);
   scene.add(ground.group);
 
@@ -130,6 +142,7 @@ export async function createExperience(canvas) {
     figure.setGain(unlit, EMISSIVE_KEY * unlit);
     tracer.setGain(1.3 * unlit);
     airflow.material.uniforms.uGain.value = Math.min(2.5, 0.92 * unlit);
+    for (const m of airflowOthers) m.material.uniforms.uGain.value = airflow.material.uniforms.uGain.value;
     ground.setGain(LIGHT_KEY * unlit, unlit);
     aircraft.systems.setGain(0.9 * unlit);
     brakeGain = BRAKE_KEY * unlit;
@@ -166,8 +179,10 @@ export async function createExperience(canvas) {
     applyShift();
     renderer.getDrawingBufferSize(size);
     post.setSize(size.x, size.y);
-    airflow.material.uniforms.uRes.value.copy(size);
-    airflow.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
+    for (const m of airflows) {
+      m.material.uniforms.uRes.value.copy(size);
+      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
+    }
     fitLights();
   }
 
@@ -232,14 +247,20 @@ export async function createExperience(canvas) {
     aircraft.spin(adt * omega);
     fanBlur.update(v.playing ? omega : 0);
 
-    const u = airflow.material.uniforms;
-    u.uTime.value = flowTime;
-    u.uStrength.value = v.flow;
-    u.uDensity.value = v.flowDensity;
-    u.uAmbient.value = v.ambient * AMBIENT_SCALE;
-    u.uBypass.value = 1 - v.jet;
-    u.uReverse.value = v.reverse;
-    u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
+    // every engine breathes on the same clock: the hero's stream plus one per nacelle.
+    // the other engines reverse with the aircraft's reversers (reverseAll), not the hero's.
+    // a shell's stream only shows when its nacelle shows (same rule as its spinning fan).
+    for (const [i, m] of airflows.entries()) {
+      if (i > 0) m.visible = aircraft.group.visible && aircraft.shells[i - 1].parent.visible;
+      const u = m.material.uniforms;
+      u.uTime.value = flowTime;
+      u.uStrength.value = v.flow;
+      u.uDensity.value = v.flowDensity;
+      u.uAmbient.value = v.ambient * AMBIENT_SCALE;
+      u.uBypass.value = 1 - v.jet;
+      u.uReverse.value = i === 0 ? v.reverse : (v.reverseAll ?? v.reverse);
+      u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
+    }
 
     fx.bang = v.fxBang;
     fx.blow = v.fxBlow;
@@ -287,7 +308,7 @@ export async function createExperience(canvas) {
   }
 
   return {
-    renderer, scene, camera, rig, engine, aircraft, ground, airflow, figure, tracer, labels, env, post,
+    renderer, scene, camera, rig, engine, aircraft, ground, airflow, airflows, figure, tracer, labels, env, post,
     resize,
     apply,
     setFov,

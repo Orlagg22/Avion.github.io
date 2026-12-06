@@ -152,7 +152,7 @@ const hud = createHud();
 
 // ───────────── the flight log ─────────────
 const log = createLog({
-  onNew: (label, done, total) => showToast(`Logged: ${label}. ${done} of ${total}.`, 3600),
+  onNew: (label, done, total) => showToast(`Registrado: ${label}. ${done} de ${total}.`, 3600),
   snapshot() {
     xp.render(); // a WebGL canvas only holds its picture until the frame is shown
     return canvas;
@@ -315,7 +315,7 @@ const panel = createExplorePanel({
       compare.hide();
       log.mark('turbojet');
       log.mark('afterburner');
-      showToast('Afterburner: fuel sprayed straight into the exhaust. About half as much thrust again, for three times the fuel. Push the throttle up.', 7000);
+      showToast('Posquemador: combustible rociado directo al escape. Casi la mitad más de empuje, por el triple de combustible. Sube el acelerador.', 7000);
     }
     if (what === 'altitude' && explore.altitude < 0.05) log.mark('altitude');
     if ((what === 'cut' || what === 'explode' || what === 'xray') && ride.state.active) ride.stop();
@@ -397,7 +397,7 @@ const picker = createPicker({
     hoverId = id;
     canvas.classList.toggle('pointing', !!id);
     if (id && mode !== 'play') {
-      tooltip.innerHTML = `${PART_BY_ID[id].name}<small>click for details</small>`;
+      tooltip.innerHTML = `${PART_BY_ID[id].name}<small>haz clic para ver detalles</small>`;
       tooltip.style.transform = `translate(${x + 14}px, ${y + 16}px)`;
       tooltip.hidden = false;
     } else tooltip.hidden = true;
@@ -559,7 +559,7 @@ const engineControls = createEngineControls({
 const qualityBtns = [...document.querySelectorAll('#ctl-quality button')];
 const toast = $('toast');
 let toastTimer = 0;
-const QUALITY_NAME = { high: 'Full', medium: 'Balanced', low: 'Light' };
+const QUALITY_NAME = { high: 'Completo', medium: 'Equilibrado', low: 'Ligero' };
 function showQuality(level) {
   qualityBtns.forEach((b) => b.classList.toggle('on', b.dataset.q === level));
 }
@@ -572,7 +572,7 @@ function showToast(text, ms = 5000) {
 // if frames run slow, the graphics step down by themselves (until the user chooses a preset)
 const governor = createGovernor(xp, (level) => {
   showQuality(level);
-  showToast(`Graphics set to ${QUALITY_NAME[level]} to keep things smooth.`);
+  showToast(`Gráficos en ${QUALITY_NAME[level]} para que todo vaya fluido.`);
 });
 qualityBtns.forEach((b) =>
   b.addEventListener('click', () => {
@@ -661,6 +661,7 @@ function exploreFrame(dt) {
   spool = approach(spool, explore.throttle, dt, 1.1); // engines take a moment to spool up
   view.jet = approach(view.jet, explore.jet ? 1 : 0, dt, 3.2);
   view.reverse = approach(view.reverse, explore.reverse && !explore.jet ? 1 : 0, dt, 2.2);
+  view.reverseAll = view.reverse; // the other three engines reverse with the hero
   view.xray = approach(view.xray, explore.xray ? 1 : 0, dt, 6);
   view.cutConst = approach(view.cutConst, cutFromSlider(explore.cut), dt, 7);
   view.explode = approach(view.explode, explore.explode, dt, 6);
@@ -712,6 +713,7 @@ function simFrame(dt, g) {
   view.jet = approach(view.jet, 0, dt, 4);
   view.burner = approach(view.burner, 0, dt, 4);
   view.reverse = approach(view.reverse, g.reverse, dt, 4);
+  view.reverseAll = view.reverse;
 
   // the numbers the display runs on
   spool = n1f;
@@ -749,6 +751,7 @@ function playFrame(dt) {
   view.offsets = o.offsets;
   view.hidden = o.hidden;
   fadeHandsOn(dt);
+  view.reverseAll = view.reverse;
 
   // while it is in pieces the engine is dead; once built it spools up
   const alive = o.running ? 1 : 0;
@@ -822,6 +825,7 @@ function aircraftFrame(dt) {
   view.hpRate = 0.3 + 0.9 * engineNow.n2f;
   view.flowSpeed = 0.45 + 0.75 * spool;
   handsOnPhase(dt, null);
+  planePanel.setEngines(engineNow.n1, view.reverse); // the four-engine sync read-out
 
   // cabin and the system lines
   view.cabin = approach(view.cabin ?? 0, st.view === 'cabin' ? st.cut : 0, dt, 4);
@@ -931,13 +935,13 @@ function syncFlight(s) {
   if (!on) return;
   const kmh = Math.round((s.speed * 3.6) / 5) * 5;
   const h = s.height > 1000 ? '11,000 m' : `${s.height < 10 ? s.height.toFixed(1) : Math.round(s.height)} m`;
-  const gear = s.gear < 0.02 ? 'Up' : s.gear > 0.98 ? 'Down' : 'Moving';
-  const flaps = s.flaps < 0.04 ? 'Up' : s.flaps > 0.96 ? 'Landing' : 'Moving';
+  const gear = s.gear < 0.02 ? 'Arriba' : s.gear > 0.98 ? 'Abajo' : 'Moviéndose';
+  const flaps = s.flaps < 0.04 ? 'Arriba' : s.flaps > 0.96 ? 'Aterrizaje' : 'Moviéndose';
   const text = `${kmh}|${h}|${gear}|${flaps}`;
   if (text === flight.text) return;
   flight.text = text;
   flight.speed.textContent = `${kmh} km/h`;
-  flight.height.textContent = s.onGround ? 'On the runway' : h;
+  flight.height.textContent = s.onGround ? 'En la pista' : h;
   flight.gear.textContent = gear;
   flight.flaps.textContent = flaps;
 }
@@ -971,7 +975,7 @@ function tick(dt) {
     if (!sim) {
       cockpit.setGauges({
         n1: engineNow.n1, n2: engineNow.n2, egt: engineNow.egt, ff: engineNow.fuel, vib: 0.2 + 0.4 * engineNow.n1f,
-        status: view.reverse > 0.5 ? 'REVERSE' : '',
+        status: view.reverse > 0.5 ? 'REVERSA' : '',
       });
     }
     // lift the panel clear of whatever sheet is under it
@@ -1035,7 +1039,7 @@ const startAt = parseFloat(params.get('t'));
 const startPart = PART_BY_ID[params.get('part')] ? params.get('part') : null;
 let startMode = params.get('mode');
 if (!MODES.includes(startMode)) startMode = !Number.isNaN(startAt) || params.has('film') ? 'tour' : startPart ? 'explore' : 'story';
-if (['overview', 'wing', 'cabin', 'cockpit'].includes(params.get('view'))) plane.view = params.get('view');
+if (['overview', 'wing', 'cabin', 'cockpit', 'engines'].includes(params.get('view'))) plane.view = params.get('view');
 if (!Number.isNaN(startAt)) playback.t = Math.min(film.duration, Math.max(0, startAt));
 if (params.has('t') || params.has('mode') || params.has('part') || params.has('film')) $('loading').remove();
 

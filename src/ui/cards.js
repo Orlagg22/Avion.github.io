@@ -26,9 +26,9 @@ export function createInfoCard({ onClose, onStep }) {
       what.textContent = part.what;
       // engine parts say what they are made of; the aircraft's systems say what drives them
       made.textContent = part.madeOf ?? part.poweredBy;
-      madeTitle.textContent = part.madeOf ? 'Made of' : 'Powered by';
-      fine.textContent = `Typical figures for a large airliner${part.madeOf ? ' engine' : ''}, rounded.`;
-      step.textContent = `${part.madeOf ? 'Part' : 'System'} ${index + 1} of ${total}`;
+      madeTitle.textContent = part.madeOf ? 'Hecho de' : 'Impulsado por';
+      fine.textContent = `Cifras típicas de un${part.madeOf ? ' motor de' : ''} avión grande, redondeadas.`;
+      step.textContent = `${part.madeOf ? 'Pieza' : 'Sistema'} ${index + 1} de ${total}`;
       stats.replaceChildren(
         ...part.stats.flatMap(([k, v]) => {
           const dt = document.createElement('dt');
@@ -76,7 +76,7 @@ export function createCompareCard() {
     };
     const title = document.createElement('b');
     title.textContent = r.k;
-    row.append(title, bar('jet', 'Turbojet', r.jet, r.jetText), bar('fan', 'Turbofan', r.fan, r.fanText));
+    row.append(title, bar('jet', 'Turborreactor', r.jet, r.jetText), bar('fan', 'Turbofán', r.fan, r.fanText));
     rows.appendChild(row);
   }
 

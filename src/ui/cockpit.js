@@ -82,7 +82,7 @@ export function createCockpit({ onLever, onSwitch } = {}) {
     knob.style.top = `${(yOf(lever) * 100).toFixed(1)}%`;
     knob.classList.toggle('rev', lever < -0.02);
     track.setAttribute('aria-valuenow', String(Math.round(lever * 100)));
-    track.setAttribute('aria-valuetext', lever < -0.02 ? `Reverse ${Math.round(-lever * 100)} %` : lever < 0.03 ? 'Idle' : `${Math.round(lever * 100)} %`);
+    track.setAttribute('aria-valuetext', lever < -0.02 ? `Reversa ${Math.round(-lever * 100)} %` : lever < 0.03 ? 'Ralentí' : `${Math.round(lever * 100)} %`);
   }
   function setLever(v, tell = true) {
     v = clamp(v, -1, 1);
@@ -153,7 +153,7 @@ export function createCockpit({ onLever, onSwitch } = {}) {
       setDial('egt', g.egt, String(Math.round(g.egt / 5) * 5), g.egt > (g.egtLimit ?? 950));
       const n2 = g.n2.toFixed(1);
       if (out.n2.textContent !== n2) out.n2.textContent = n2;
-      const ff = (Math.round((g.ff * 3600) / 20) * 20).toLocaleString('en-US');
+      const ff = (Math.round((g.ff * 3600) / 20) * 20).toLocaleString('es-MX');
       if (out.ff.textContent !== ff) out.ff.textContent = ff;
       const vib = (g.vib ?? 0.3).toFixed(1);
       if (out.vib.textContent !== vib) out.vib.textContent = vib;

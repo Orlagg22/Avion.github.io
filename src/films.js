@@ -13,7 +13,7 @@ import { AIRCRAFT_DURATION, AIRCRAFT_MARKERS, AIRCRAFT_TICKS, fillAircraftView, 
 export const FILMS = {
   engine: {
     id: 'engine',
-    name: 'The engine',
+    name: 'El motor',
     duration: DURATION,
     markers: MARKERS,
     ticks: TICKS,
@@ -22,7 +22,7 @@ export const FILMS = {
   },
   aircraft: {
     id: 'aircraft',
-    name: 'The aircraft',
+    name: 'El avión',
     duration: AIRCRAFT_DURATION,
     markers: AIRCRAFT_MARKERS,
     ticks: AIRCRAFT_TICKS,

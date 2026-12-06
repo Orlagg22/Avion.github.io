@@ -27,7 +27,7 @@ how a jet engine works.
 [![JavaScript](https://img.shields.io/badge/JavaScript-ES_modules-f7df1e?logo=javascript&logoColor=black)](https://developer.mozilla.org/docs/Web/JavaScript)
 [![Models](https://img.shields.io/badge/3D_models-100%25_procedural-f0922c)](#-how-the-models-are-made)
 
-### [✈️ Live demo →](https://TU-USUARIO.github.io/noryx-studio/)  <!-- cambia TU-USUARIO por tu usuario de GitHub -->
+### [✈️ Live demo →](https://orlagg22.github.io/Avion.github.io/)
 
 <img src="docs/screenshots/hero.jpg" alt="The opening screen: a turbofan engine under the wing of an airliner at dusk, behind the headline 'How a jet engine works'" width="100%" />
 
@@ -71,8 +71,8 @@ how a jet engine works.
 You need [Node.js](https://nodejs.org) **20.19 or newer** (check with `node -v`).
 
 ```bash
-git clone https://github.com/TU-USUARIO/noryx-studio.git
-cd noryx-studio
+git clone https://github.com/orlagg22/Avion.github.io.git
+cd Avion.github.io
 npm install
 npm run dev
 ```

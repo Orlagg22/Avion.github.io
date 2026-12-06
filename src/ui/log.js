@@ -13,47 +13,47 @@ const KEY = 'noryx-studio-log-v1';
 //   best   a score or a time worth beating      log.best('quiz-jobs', 5, { of: 6 })
 const SECTIONS = [
   {
-    title: 'Learn',
+    title: 'Aprender',
     items: [
-      { id: 'story', kind: 'flag', label: 'Read the story to the end' },
-      { id: 'film-engine', kind: 'flag', label: 'Watched the engine film' },
-      { id: 'film-aircraft', kind: 'flag', label: 'Watched the aircraft film' },
+      { id: 'story', kind: 'flag', label: 'Leer la historia hasta el final' },
+      { id: 'film-engine', kind: 'flag', label: 'Ver la película del motor' },
+      { id: 'film-aircraft', kind: 'flag', label: 'Ver la película del avión' },
     ],
   },
   {
-    title: 'Explore',
+    title: 'Explorar',
     items: [
-      { id: 'parts', kind: 'set', of: PARTS.length, label: 'Read about every part of the engine' },
-      { id: 'ride-core', kind: 'flag', label: 'Rode the air through the core' },
-      { id: 'ride-bypass', kind: 'flag', label: 'Rode the air around the core' },
-      { id: 'reverser', kind: 'flag', label: 'Opened the thrust reverser' },
-      { id: 'turbojet', kind: 'flag', label: 'Tried the engine as a turbojet' },
-      { id: 'afterburner', kind: 'flag', label: 'Lit the afterburner' },
-      { id: 'altitude', kind: 'flag', label: 'Ran the engine on the runway' },
+      { id: 'parts', kind: 'set', of: PARTS.length, label: 'Leer sobre cada pieza del motor' },
+      { id: 'ride-core', kind: 'flag', label: 'Viajar con el aire por el núcleo' },
+      { id: 'ride-bypass', kind: 'flag', label: 'Viajar con el aire alrededor del núcleo' },
+      { id: 'reverser', kind: 'flag', label: 'Abrir el inversor de empuje' },
+      { id: 'turbojet', kind: 'flag', label: 'Probar el motor como turborreactor' },
+      { id: 'afterburner', kind: 'flag', label: 'Encender el posquemador' },
+      { id: 'altitude', kind: 'flag', label: 'Hacer funcionar el motor en la pista' },
     ],
   },
   {
-    title: 'Play',
+    title: 'Jugar',
     items: [
-      { id: 'quiz-jobs', kind: 'best', label: 'Name the part: jobs', unit: 'score' },
-      { id: 'quiz-materials', kind: 'best', label: 'Name the part: materials', unit: 'score' },
-      { id: 'quiz-numbers', kind: 'best', label: 'Name the part: numbers', unit: 'score' },
-      { id: 'build-level1', kind: 'best', label: 'Built the engine, 7 pieces', unit: 'time' },
-      { id: 'build-level2', kind: 'best', label: 'Built the engine, 9 pieces', unit: 'time' },
-      { id: 'start-coached', kind: 'best', label: 'Started the engine', unit: 'time' },
-      { id: 'start-solo', kind: 'best', label: 'Started it without the coach', unit: 'time' },
-      { id: 'fault-faults', kind: 'best', label: 'Found the faults', unit: 'score' },
+      { id: 'quiz-jobs', kind: 'best', label: 'Nombra la pieza: funciones', unit: 'score' },
+      { id: 'quiz-materials', kind: 'best', label: 'Nombra la pieza: materiales', unit: 'score' },
+      { id: 'quiz-numbers', kind: 'best', label: 'Nombra la pieza: números', unit: 'score' },
+      { id: 'build-level1', kind: 'best', label: 'Armar el motor, 7 piezas', unit: 'time' },
+      { id: 'build-level2', kind: 'best', label: 'Armar el motor, 9 piezas', unit: 'time' },
+      { id: 'start-coached', kind: 'best', label: 'Arrancar el motor', unit: 'time' },
+      { id: 'start-solo', kind: 'best', label: 'Arrancarlo sin guía', unit: 'time' },
+      { id: 'fault-faults', kind: 'best', label: 'Encontrar las fallas', unit: 'score' },
     ],
   },
   {
-    title: 'Aircraft',
+    title: 'Avión',
     items: [
-      { id: 'systems', kind: 'set', of: AIRCRAFT_PARTS.length, label: 'Read about every system' },
-      { id: 'gear', kind: 'flag', label: 'Lowered the landing gear' },
-      { id: 'flaps', kind: 'flag', label: 'Set the flaps for landing' },
-      { id: 'runway', kind: 'flag', label: 'Put it down on the runway' },
-      { id: 'cabin', kind: 'flag', label: 'Opened up the cabin' },
-      { id: 'cockpit', kind: 'flag', label: 'Worked the thrust lever' },
+      { id: 'systems', kind: 'set', of: AIRCRAFT_PARTS.length, label: 'Leer sobre cada sistema' },
+      { id: 'gear', kind: 'flag', label: 'Bajar el tren de aterrizaje' },
+      { id: 'flaps', kind: 'flag', label: 'Poner los flaps para aterrizar' },
+      { id: 'runway', kind: 'flag', label: 'Ponerlo en la pista' },
+      { id: 'cabin', kind: 'flag', label: 'Abrir la cabina' },
+      { id: 'cockpit', kind: 'flag', label: 'Mover la palanca de empuje' },
     ],
   },
 ];
@@ -91,11 +91,11 @@ export function createLog({ onNew, snapshot } = {}) {
     it.kind === 'flag' ? !!data.flags[it.id] : it.kind === 'set' ? (data.sets[it.id]?.length ?? 0) >= it.of : data.bests[it.id] != null;
   const doneCount = () => ITEMS.filter(isDone).length;
   const detail = (it) => {
-    if (it.kind === 'set') return `${data.sets[it.id]?.length ?? 0} of ${it.of}`;
+    if (it.kind === 'set') return `${data.sets[it.id]?.length ?? 0} de ${it.of}`;
     if (it.kind !== 'best') return '';
     const b = data.bests[it.id];
     if (b == null) return '';
-    return it.unit === 'time' ? `${b.value} s` : `${b.value} of ${b.of}`;
+    return it.unit === 'time' ? `${b.value} s` : `${b.value} de ${b.of}`;
   };
 
   function changed(it, wasDone) {
@@ -119,12 +119,12 @@ export function createLog({ onNew, snapshot } = {}) {
   });
 
   function syncButton() {
-    button.textContent = `Log ${doneCount()}/${ITEMS.length}`;
+    button.textContent = `Registro ${doneCount()}/${ITEMS.length}`;
   }
 
   function render() {
     const done = doneCount();
-    count.textContent = `${done} of ${ITEMS.length} done`;
+    count.textContent = `${done} de ${ITEMS.length} completados`;
     bar.style.width = `${(done / ITEMS.length) * 100}%`;
     list.replaceChildren(
       ...SECTIONS.map((sec) => {
@@ -164,7 +164,7 @@ export function createLog({ onNew, snapshot } = {}) {
   window.addEventListener('keydown', (e) => e.key === 'Escape' && !root.hidden && close());
 
   $('log-clear').addEventListener('click', () => {
-    if (!window.confirm('Clear your flight log on this device?')) return;
+    if (!window.confirm('¿Borrar tu bitácora de vuelo en este dispositivo?')) return;
     data.flags = {};
     data.sets = {};
     data.bests = {};
@@ -214,12 +214,12 @@ export function createLog({ onNew, snapshot } = {}) {
     g.letterSpacing = '0px';
     g.fillStyle = ink;
     g.font = font(700, 76);
-    g.fillText('Flight log', 80, 208);
+    g.fillText('Bitácora de vuelo', 80, 208);
     const done = doneCount();
     g.font = font(500, 30);
     g.fillStyle = dim;
     const who = data.name.trim();
-    g.fillText(who ? `${who} · ${done} of ${ITEMS.length} completed` : `${done} of ${ITEMS.length} completed`, 84, 262);
+    g.fillText(who ? `${who} · ${done} de ${ITEMS.length} completados` : `${done} de ${ITEMS.length} completados`, 84, 262);
     // progress bar
     g.fillStyle = 'rgba(255, 255, 255, 0.14)';
     g.fillRect(84, 290, 620, 8);
@@ -262,10 +262,10 @@ export function createLog({ onNew, snapshot } = {}) {
 
     g.font = font(400, 20);
     g.fillStyle = dim;
-    const date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const date = new Date().toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
     g.fillText(date, 84, H - 48);
     g.textAlign = 'right';
-    g.fillText('How a jet engine works, and what it powers', W - 84, H - 48);
+    g.fillText('Cómo funciona un motor a reacción, y lo que alimenta', W - 84, H - 48);
     g.textAlign = 'left';
     return c;
   }

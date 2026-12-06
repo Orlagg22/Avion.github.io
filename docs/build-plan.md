@@ -42,7 +42,7 @@ of what was asked, what was decided and where things live.
   and then removed on 2026-10-07: they did not sound good enough. The project is first of all a 3D
   modelling piece, so it stays silent.
 - **Hosting.** GitHub Pages, built and published by `.github/workflows/deploy.yml` on every push
-  to `main`. Live at https://TU-USUARIO.github.io/noryx-studio/ (antes: https://claudiu1910.github.io/turbofan-explorer/).
+  to `main`. Live at https://orlagg22.github.io/Avion.github.io/ (antes: https://claudiu1910.github.io/turbofan-explorer/).
 - **Numbers** stay illustrative and rounded, as before.
 
 ## Status

@@ -46,7 +46,7 @@ export function createTransport({ film, onFollowChange, onSeek, onPlayChange, is
 
   function setPlaying(p) {
     playback.playing = p;
-    playBtn.querySelector('.txt').textContent = p ? 'Pause' : playback.t >= duration ? 'Replay' : 'Play';
+    playBtn.querySelector('.txt').textContent = p ? 'Pausa' : playback.t >= duration ? 'Repetir' : 'Reproducir';
     playBtn.querySelector('.ico').textContent = p ? '❚❚' : '▶';
     onPlayChange?.(p);
   }

@@ -189,6 +189,8 @@ export function createAircraft() {
     fuselage,
     gear,
     systems,
+    /** The other three engines' nacelle shells (their airflow streams follow these). */
+    shells,
     /** A point that rides with the aircraft (labels and hotspots use these). */
     anchor(at) {
       const o = new THREE.Object3D();

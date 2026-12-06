@@ -26,24 +26,24 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
 export const FAILS = {
   hot: {
-    title: 'Hot start',
-    text: 'The fuel was lit with too little air flowing through the core, so the exhaust temperature ran past its limit. Wait for about 20 % N2 before the fuel goes on.',
+    title: 'Arranque caliente',
+    text: 'El combustible se encendió con muy poco aire fluyendo por el núcleo, así que la temperatura de escape pasó su límite. Espera a cerca de 20 % de N2 antes de abrir el combustible.',
   },
   wet: {
-    title: 'Wet start',
-    text: 'Fuel was sprayed in with no spark to light it, and it pooled inside the engine. Ignition goes on before, or with, the fuel.',
+    title: 'Arranque mojado',
+    text: 'El combustible se roció sin chispa que lo encendiera y se acumuló dentro del motor. El encendido se prende antes, o junto, con el combustible.',
   },
   torch: {
-    title: 'Torching start',
-    text: 'Pooled fuel lit all at once: a sheet of flame out of the tailpipe and a temperature spike. Ignition goes on before the fuel, not after.',
+    title: 'Arranque con llamarada',
+    text: 'El combustible acumulado se encendió de golpe: una lámina de llama por el tubo de escape y un pico de temperatura. El encendido se prende antes del combustible, no después.',
   },
   hung: {
-    title: 'Hung start',
-    text: 'The starter was released before the engine could drive itself. The core stalled below idle with the temperature creeping up. Keep the starter on to about 50 % N2.',
+    title: 'Arranque colgado',
+    text: 'El arrancador se soltó antes de que el motor pudiera impulsarse solo. El núcleo se quedó por debajo del ralentí con la temperatura subiendo. Mantén el arrancador hasta cerca de 50 % de N2.',
   },
   starter: {
-    title: 'Starter overspeed',
-    text: 'The starter was left engaged with the engine running: it was being driven faster than it is built for. Release it at about 50 % N2.',
+    title: 'Sobrevelocidad del arrancador',
+    text: 'El arrancador quedó conectado con el motor en marcha: lo impulsaban más rápido de lo que está hecho para girar. Suéltalo a cerca de 50 % de N2.',
   },
 };
 

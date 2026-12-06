@@ -88,12 +88,12 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     out.focus = null;
     const q = questions[qi];
     const lead = QUIZ_ROUNDS[round].lead;
-    qCount.textContent = `Question ${qi + 1} of ${questions.length}`;
-    qScore.textContent = `Score ${score}`;
-    qAsk.textContent = `Click the part ${lead ? `${lead} ` : ''}${q.ask}.`;
+    qCount.textContent = `Pregunta ${qi + 1} de ${questions.length}`;
+    qScore.textContent = `Puntos ${score}`;
+    qAsk.textContent = `Haz clic en la pieza ${lead ? `${lead} ` : ''}${q.ask}.`;
     setFeedback(qFeedback, '');
     qNext.disabled = true;
-    qNext.textContent = qi === questions.length - 1 ? 'Finish' : 'Next';
+    qNext.textContent = qi === questions.length - 1 ? 'Terminar' : 'Siguiente';
   }
 
   function startQuiz(which = round) {
@@ -125,16 +125,16 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     if (id === q.answer || q.also?.includes(id)) {
       score++;
       out.focus = id;
-      setFeedback(qFeedback, `Yes. The ${lc(clicked.name)} ${clicked.tagline}.`, 'good');
+      setFeedback(qFeedback, `Sí. ${clicked.name} ${clicked.tagline}.`, 'good');
     } else {
       out.focus = q.answer;
       setFeedback(
         qFeedback,
-        `Not quite. That is the ${lc(clicked.name)}, which ${clicked.tagline}. The answer is the ${lc(right.name)}, now lit up.`,
+        `Casi. La pieza que elegiste es ${lc(clicked.name)}, que ${clicked.tagline}. La respuesta es ${lc(right.name)}, ahora iluminada.`,
         'bad'
       );
     }
-    qScore.textContent = `Score ${score}`;
+    qScore.textContent = `Puntos ${score}`;
   }
 
   qNext.addEventListener('click', () => {
@@ -150,15 +150,15 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     finished = true;
     out.focus = null;
     qCount.textContent = 'Finished';
-    qAsk.textContent = `You got ${score} of ${questions.length}.`;
+    qAsk.textContent = `Acertaste ${score} de ${questions.length}.`;
     const verdict =
       score === questions.length
-        ? 'Every one right. Try another round.'
+        ? 'Todas correctas. Prueba otra ronda.'
         : score >= questions.length - 2
-          ? 'Nearly all of them. The story covers the ones you missed.'
-          : 'Read the story again, or click the parts in Explore to read about each one.';
+          ? 'Casi todas. La historia cubre las que te faltaron.'
+          : 'Lee la historia de nuevo, o haz clic en las piezas en Explorar para leer sobre cada una.';
     setFeedback(qFeedback, verdict, score === questions.length ? 'good' : '');
-    qNext.textContent = 'Play again';
+    qNext.textContent = 'Jugar de nuevo';
     onResult?.({ game: 'quiz', key: round, score, total: questions.length });
   });
   $('quiz-quit').addEventListener('click', toMenu);
@@ -196,7 +196,7 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
 
   function refreshBuild() {
     const placed = pieces.filter((p) => p.placed).length;
-    bCount.textContent = `${placed} of ${pieces.length} in place`;
+    bCount.textContent = `${placed} de ${pieces.length} en su lugar`;
   }
 
   function startBuild(level = out.level) {
@@ -235,8 +235,8 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
       duct = null;
       out.hidden = null;
     }
-    bMsg.textContent = 'Drag each piece onto the shaft, where it belongs.';
-    setFeedback(bFeedback, level === 2 ? `No hints this time, and a wrong drop costs ${PENALTY} seconds.` : 'The blue shaft is the spine. The air goes in on the left.');
+    bMsg.textContent = 'Arrastra cada pieza al eje, donde pertenece.';
+    setFeedback(bFeedback, level === 2 ? `Sin pistas esta vez, y soltar mal cuesta ${PENALTY} segundos.` : 'El eje azul es la columna. El aire entra por la izquierda.');
     bHint.hidden = level === 2;
     bHint.disabled = false;
     refreshBuild();
@@ -271,14 +271,14 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     if (Math.abs(p.cur.x) < SNAP_X && Math.abs(p.cur.y) < SNAP_Y) {
       p.placed = true;
       p.target.set(0, 0, 0);
-      setFeedback(bFeedback, `${p.name} in place.`, 'good');
+      setFeedback(bFeedback, `${p.name} en su lugar.`, 'good');
     } else {
       p.target.copy(p.tray);
       const onAxis = Math.abs(p.cur.y) < 1.0;
       if (onAxis && out.level === 2) clock += PENALTY;
       setFeedback(
         bFeedback,
-        onAxis ? `The ${lc(p.name)} does not go there. It ${PART_BY_ID[p.id].tagline}.${out.level === 2 ? ` +${PENALTY} s.` : ''}` : '',
+        onAxis ? `No va ahí: ${lc(p.name)} ${PART_BY_ID[p.id].tagline}.${out.level === 2 ? ` +${PENALTY} s.` : ''}` : '',
         onAxis ? 'bad' : ''
       );
     }
@@ -294,9 +294,9 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     out.running = true;
     out.focus = null;
     bHint.disabled = true;
-    bMsg.textContent = `Engine built in ${Math.round(clock)} seconds.`;
+    bMsg.textContent = `Motor armado en ${Math.round(clock)} segundos.`;
     onBuilt?.();
-    setFeedback(bFeedback, out.level === 1 ? 'The duct closes around the core, and it runs.' : 'All nine pieces home, and it runs.', 'good');
+    setFeedback(bFeedback, out.level === 1 ? 'El conducto se cierra alrededor del núcleo y funciona.' : 'Las nueve piezas en su lugar, y funciona.', 'good');
     onResult?.({ game: 'build', key: `level${out.level}`, time: Math.round(clock) });
   }
 
@@ -309,11 +309,11 @@ export function createPlay({ canvas, picker, cockpit, onGameChange, onBuilt, onR
     const i = pieces.indexOf(next);
     const where =
       next.id === 'inlet'
-        ? 'at the very front'
+        ? 'al mero frente'
         : next.id === 'fan'
-          ? 'at the front, inside the inlet cowl'
-          : `right behind the ${lc(pieces[i - 1].name)}`;
-    setFeedback(bFeedback, `Try the ${lc(next.name)}, now lit up. It goes ${where}.`);
+          ? 'al frente, dentro de la toma de aire'
+          : `justo detrás de ${lc(pieces[i - 1].name)}`;
+    setFeedback(bFeedback, `Prueba ${lc(next.name)}, ahora iluminado. Va ${where}.`);
   });
   $('build-restart').addEventListener('click', () => startBuild());
   $('build-quit').addEventListener('click', toMenu);

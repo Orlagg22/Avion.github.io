@@ -6,7 +6,7 @@ const ARC_LEN = 100.5;
 
 import { airAt } from '../model.js';
 
-const throttleName = (v) => (v < 8 ? 'Idle' : v < 45 ? 'Low' : v < 86 ? 'Cruise' : v < 97 ? 'Climb' : 'Take-off');
+const throttleName = (v) => (v < 8 ? 'Ralentí' : v < 45 ? 'Bajo' : v < 86 ? 'Crucero' : v < 97 ? 'Ascenso' : 'Despegue');
 
 /**
  * The Explore panel: throttle and gauges, view sliders, engine type, reverser, ride buttons.
@@ -54,12 +54,12 @@ export function createExplorePanel({ state, onChange, onRide }) {
     reverse.parentElement.style.opacity = state.jet ? '0.45' : '';
     rideBypass.disabled = state.jet;
     typeBtns.forEach((b) => b.classList.toggle('on', (b.dataset.type === 'jet') === state.jet));
-    dials.n1.name.textContent = state.jet ? 'LP speed' : 'Fan speed';
+    dials.n1.name.textContent = state.jet ? 'Velocidad BP' : 'Velocidad del ventilador';
     burner.checked = state.burner;
     alt.value = String(state.altitude);
     const air = airAt(state.altitude);
-    altOut.textContent = state.altitude < 0.05 ? 'On the runway' : `${state.altitude.toFixed(state.altitude % 1 ? 1 : 0)} km`;
-    airOut.textContent = `Outside: ${air.t < -0.5 ? '−' : ''}${Math.abs(Math.round(air.t))} °C, ${air.p > 0.995 ? 'sea-level pressure' : `${Math.round(air.p * 100)} % of sea-level pressure`}.`;
+    altOut.textContent = state.altitude < 0.05 ? 'En la pista' : `${state.altitude.toFixed(state.altitude % 1 ? 1 : 0)} km`;
+    airOut.textContent = `Afuera: ${air.t < -0.5 ? '−' : ''}${Math.abs(Math.round(air.t))} °C, ${air.p > 0.995 ? 'presión a nivel del mar' : `${Math.round(air.p * 100)} % de la presión a nivel del mar`}.`;
   }
 
   throttle.addEventListener('input', () => {
@@ -123,7 +123,7 @@ export function createExplorePanel({ state, onChange, onRide }) {
       setDial('egt', (e.egt - 300) / 700, `${Math.round(e.egt / 10) * 10}°`);
       const rev = reverse > 0.5;
       dials.thrust.el.classList.toggle('rev', rev);
-      dials.thrust.name.textContent = rev ? 'Thrust (reversed)' : 'Thrust';
+      dials.thrust.name.textContent = rev ? 'Empuje (invertido)' : 'Empuje';
       setDial('thrust', 0, `${Math.round(e.thrust)} kN`);
       setDial('fuel', 0, `${e.fuel.toFixed(1)} kg/s`);
     },

@@ -3,13 +3,13 @@ import { AIRCRAFT_PART_BY_ID, HOTSPOTS } from '../data/aircraft.js';
 
 const $ = (id) => document.getElementById(id);
 
-const flapName = (v) => (v < 0.04 ? 'Up' : v < 0.4 ? 'Take-off' : v < 0.8 ? 'Approach' : 'Landing');
+const flapName = (v) => (v < 0.04 ? 'Arriba' : v < 0.4 ? 'Despegue' : v < 0.8 ? 'Aproximación' : 'Aterrizaje');
 
 /**
  * The Aircraft mode's panel and the markers on the whole-aircraft view.
  * It edits `state` in place and calls `onChange(what)` so the page can react.
  *
- *   state.view      'overview' | 'wing' | 'cabin' | 'cockpit'
+ *   state.view      'overview' | 'wing' | 'cabin' | 'cockpit' | 'engines'
  *   state.air/hyd/elec   which system lines are drawn
  *   state.gear, flaps (0..1), ground, spoilers, reverse   the wing-and-wheels view
  *   state.cut (0..1), flow   the cabin view
@@ -23,6 +23,10 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
     gear: $('ac-gear'), flaps: $('ac-flaps'), flapsOut: $('ac-flaps-out'), ground: $('ac-ground'),
     spoilers: $('ac-spoilers'), reverse: $('ac-reverse'), cut: $('ac-cut'), flow: $('ac-flow'),
   };
+  // the four-engine sync read-out: one bar per engine, all driven by the same N1
+  const engBox = $('ac-engines');
+  const engN1 = $('ac-eng-n1');
+  const engBars = [...engBox.querySelectorAll('.eng-bar i')];
 
   // little "i" buttons that open a details card
   panel.querySelectorAll('.chips').forEach((row) => {
@@ -111,6 +115,14 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
   sync();
   return {
     sync,
+    /** Show the four engines turning together: same N1 on all four bars. */
+    setEngines(n1, reverse) {
+      const pct = Math.max(0, Math.min(100, Math.round(n1)));
+      const text = reverse > 0.5 ? `N1 ${pct} % · reversa` : `N1 ${pct} %`;
+      if (engN1.textContent !== text) engN1.textContent = text;
+      engBox.classList.toggle('rev', reverse > 0.5);
+      for (const b of engBars) b.style.width = `${pct}%`;
+    },
     /** Place the markers over their anchors. `on`: whether they should be showing at all. */
     updateHotspots(on) {
       for (const s of spots) {
