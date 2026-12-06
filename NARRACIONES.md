@@ -6,7 +6,7 @@ Voz: **femenina, en español (es-MX), voz Aria (`avocado_v2:MAI_01`)**.
 
 Los audios están en `public/narration/` y se generan con `python3 generate-narration.py` a partir de `narration-scripts.json` (mismo TTS, misma voz).
 
-**Total: 31 audios, 643 segundos (10.7 minutos).**
+**Total: 31 audios, 604 segundos (10.1 minutos).**
 
 | Guion | Audio | Duración | Dónde suena |
 |---|---|---|---|
@@ -28,8 +28,8 @@ Los audios están en `public/narration/` y se generan con `python3 generate-narr
 | Paso 15 — A paso de peatón | `public/narration/story-15.mp3` | 13.0 s | Botón 🔊 Escuchar de ese paso de la historia (y automático al llegar al paso, si la narración está activada) |
 | Cierre — Ahora toma los controles | `public/narration/story-outro.mp3` | 12.5 s | Botón 🔊 Escuchar del cierre |
 | Cómo se hizo | `public/narration/story-making.mp3` | 21.2 s | Botón 🔊 Escuchar de «Cómo se hizo» |
-| Película 1 — El motor (30 s) | `public/narration/film-engine.mp3` | 57.7 s | Botón 🔊 Narrar película en la barra de Watch |
-| Película 2 — El avión (32 s) | `public/narration/film-aircraft.mp3` | 39.8 s | Botón 🔊 Narrar película en la barra de Watch |
+| Película 1 — El motor (30 s) | `public/narration/film-engine.mp3` | 28.6 s | Automática al darle a Reproducir en la película (y botón 🔊 Narrar película) |
+| Película 2 — El avión (32 s) | `public/narration/film-aircraft.mp3` | 30.2 s | Automática al darle a Reproducir en la película (y botón 🔊 Narrar película) |
 | Parte — Toma de aire | `public/narration/part-inlet.mp3` | 22.8 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Parte — Ventilador | `public/narration/part-fan.mp3` | 26.8 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Parte — Conducto de derivación | `public/narration/part-bypass.mp3` | 27.6 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
@@ -152,15 +152,15 @@ Texto original en inglés (en pantalla / en el código): Now take the controls. 
 
 Texto original en inglés (en pantalla / en el código): It began as a recreation of a thirty-second demo and grew into a short course on how an airliner works. Everything above is drawn live in your browser: there is no video on this page.
 
-### Película 1 — El motor (30 s) — `film-engine.mp3` (57.7 s)
+### Película 1 — El motor (30 s) — `film-engine.mp3` (28.6 s)
 
-> Un turbofán: un ventilador gigante impulsado por un motor a reacción en su núcleo. Ábrelo en corte: el aire entra por delante, el combustible arde en el medio y el empuje sale por detrás. Dos ejes, uno dentro del otro, girando a distintas velocidades. Aspirar: el ventilador aspira una enorme masa de aire. La mayor parte rodea el núcleo y produce la mayor parte del empuje. Comprimir: etapa tras etapa, el aire se comprime unas 40 veces y se calienta. Explotar: el combustible arde sin parar, más caliente que el punto de fusión del metal de la turbina. Los álabes sobreviven con aire de refrigeración y recubrimientos resistentes al calor. Expulsar: el gas caliente hace girar las turbinas y luego sale disparado por detrás. Aspirar, comprimir, explotar, expulsar: todo ocurre a la vez, sin parar.
+> Un turbofán: un ventilador impulsado por un motor a reacción. Aire por delante, fuego en medio, empuje por detrás. Dos ejes, uno dentro del otro. Aspirar: el ventilador aspira aire. Comprimir: el aire se comprime cuarenta veces. Explotar: el combustible arde sin parar. Expulsar: el gas gira las turbinas y sale. Aspirar, comprimir, explotar, expulsar: todo a la vez, sin parar.
 
 Texto original en inglés (en pantalla / en el código): Captions from src/config.js (8): a turbofan, slice it open, two shafts, suck, squeeze, bang, blow, all at once.
 
-### Película 2 — El avión (32 s) — `film-aircraft.mp3` (39.8 s)
+### Película 2 — El avión (32 s) — `film-aircraft.mp3` (30.2 s)
 
-> Cuatro motores hacen más que empujar. Alimentan todo lo demás a bordo. El aire que respiras sale de sus compresores, se enfría y llega a la cabina. Las bombas de los motores impulsan la hidráulica. Ruedas abajo. Los slats y los flaps remodelan el ala, para que pueda volar lo bastante despacio para aterrizar. Aterrizaje, a unos 260 kilómetros por hora. Los spoilers eliminan la sustentación. Los inversores lanzan el aire del ventilador hacia adelante. De 260 kilómetros por hora a paso de peatón en medio minuto. Los motores alimentaron todo eso.
+> Cuatro motores hacen más que empujar: alimentan todo a bordo. El aire que respiras sale de sus compresores y llega a la cabina. Sus bombas impulsan la hidráulica: ruedas abajo. Slats y flaps remodelan el ala para volar despacio y aterrizar. Aterrizaje, a unos 260 kilómetros por hora. Spoilers e inversores frenan el avión. De 260 kilómetros por hora a paso de peatón en medio minuto.
 
 Texto original en inglés (en pantalla / en el código): Captions from src/aircraftFilm.js AIRCRAFT_CAPTIONS (7): four engines power everything, cabin air, hydraulics / wheels down, slats and flaps, touchdown, spoilers / reversers, from 260 km/h to walking pace.
 

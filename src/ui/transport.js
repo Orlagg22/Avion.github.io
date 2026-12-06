@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
  * `playback` is the single source of truth the render loop reads.
  * The bar is laid out for one film at a time (`setFilm`): its length, markers and ticks.
  */
-export function createTransport({ film, onFollowChange, onSeek, onPlayChange, isActive = () => true } = {}) {
+export function createTransport({ film, onFollowChange, onSeek, onPlayChange, onSpeed, isActive = () => true } = {}) {
   const playback = { t: 0, playing: true, speed: 1, follow: true };
   let duration = film.duration;
 
@@ -72,6 +72,7 @@ export function createTransport({ film, onFollowChange, onSeek, onPlayChange, is
     b.addEventListener('click', () => {
       playback.speed = parseFloat(b.dataset.speed);
       document.querySelectorAll('#speed button').forEach((x) => x.classList.toggle('on', x === b));
+      onSpeed?.(playback.speed);
     })
   );
 

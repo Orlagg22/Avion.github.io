@@ -744,6 +744,62 @@ body[data-mode='play'] #play-panel { display: block; }
 #caption.hide { opacity: 0; transform: translateY(6px); }
 body:not([data-mode='tour']) #caption,
 body:not([data-mode='tour']) #transport { display: none; }
+body.no-subs #caption { display: none; }
+
+/* ───────── Film title + end cards (v3) ───────── */
+#film-title {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+#film-title.show { opacity: 1; }
+#film-title .film-title-brand {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #9db8e8;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+#film-title .film-title-name {
+  margin: 0;
+  font-size: clamp(34px, 7vw, 64px);
+  color: #fff;
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.65);
+}
+#film-end {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  text-align: center;
+  padding: 22px 28px;
+  border-radius: 16px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+#film-end.show { opacity: 1; pointer-events: auto; }
+#film-end .film-end-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+#film-end h2 { margin: 4px 0 14px; font-size: 24px; }
+#film-end .film-end-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+body:not([data-mode='tour']) #film-title,
+body:not([data-mode='tour']) #film-end { display: none; }
 
 /* ───────── Transport ───────── */
 #transport {
@@ -951,7 +1007,7 @@ body:not([data-mode='tour']) #transport { display: none; }
   .hud-tools .btn { text-align: left; }
   #phases { gap: 8px; padding: 10px 12px; font-size: 11px; top: 54px; right: auto; left: 50%; transform: translateX(-50%); }
   #caption { font-size: 13px; bottom: 122px; left: 10px; right: 10px; max-width: none; padding: 10px 12px; }
-  #btn-follow, #speed { display: none; }
+  #btn-follow, #btn-subtitles, #speed { display: none; }
   #transport .btn.dark { min-width: 0; }
   /* compact labels: names only */
   .label { padding: 4px 7px; font-size: 9px; }

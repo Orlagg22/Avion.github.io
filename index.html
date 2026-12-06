@@ -393,6 +393,20 @@
 
   <div id="caption" class="glass hide"></div>
 
+  <div id="film-title" aria-hidden="true">
+    <p class="film-title-brand">Noryx Studio</p>
+    <h2 class="film-title-name">El motor</h2>
+  </div>
+
+  <div id="film-end" class="glass">
+    <p class="film-end-kicker">Fin</p>
+    <h2>¿La vemos otra vez?</h2>
+    <div class="film-end-actions">
+      <button id="btn-end-replay" class="btn dark">↻ Repetir</button>
+      <button id="btn-end-other" class="btn outline">Ver «El avión»</button>
+    </div>
+  </div>
+
   <footer id="transport" class="glass">
     <div class="row">
       <button id="btn-play" class="btn dark"><span class="ico">❚❚</span><span class="txt">Pausa</span></button>
@@ -404,6 +418,7 @@
       <button id="btn-stop" class="btn dark square" aria-label="Detener"><i></i></button>
       <button id="btn-follow" class="btn outline active">Seguir cámara</button>
       <button id="btn-narrate-film" class="btn dark" title="Escuchar la narración de esta película">🔊 Narrar película</button>
+      <button id="btn-subtitles" class="btn outline active" aria-pressed="true" title="Mostrar u ocultar los subtítulos de la película">CC Subtítulos</button>
       <div id="speed" class="seg">
         <button data-speed="0.5">0.5×</button>
         <button data-speed="1" class="on">1×</button>
@@ -615,10 +630,6 @@
           <figure><img src="making/landing.jpg" alt="El avión un momento antes de tocar la pista iluminada" loading="lazy" width="1280" height="800" /><figcaption>Y un aterrizaje para unirlo todo.</figcaption></figure>
         </div>
 
-        <p class="credit">
-          Concepto a partir de la demostración de Turbofan Explorer por @techartist_. Hecho con Three.js y Vite, trabajando con Claude Code; desarrollo de imagen con Claude Design. Noryx Studio es una versión renombrada de <a href="https://github.com/claudiu1910/turbofan-explorer">Turbofan Explorer by claudiu1910</a>, con el mismo código, los mismos modelos y la misma lección; narración en español (voz de mujer) añadida en <code>public/narration/</code>.
-          Sky: Belfast Sunset (Pure Sky) by Dimitrios Savva and Jarod Guest, Poly Haven, CC0.
-        </p>
         <button class="btn link" data-scroll=".hero">Volver arriba ↑</button>
       </div>
     </section>

@@ -62,7 +62,7 @@ export function aircraftCameraAt(t, out = { pos: new THREE.Vector3(), target: ne
   let shot = SHOTS[0];
   for (const s of SHOTS) if (t >= s.from) shot = s;
   const u = clamp01((t - shot.from) / (shot.to - shot.from));
-  const e = lerp(u, smooth(u), 0.4);
+  const e = lerp(u, smooth(u), 0.55); // como la película del motor: llegar a cada plano sin frenazo
   out.pos.lerpVectors(shot.a.pos, shot.b.pos, e);
   out.target.lerpVectors(shot.a.target, shot.b.target, e);
   out.fov = lerp(shot.a.fov, shot.b.fov, e);

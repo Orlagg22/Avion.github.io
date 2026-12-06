@@ -139,12 +139,18 @@ const transport = createTransport({
   },
   onSeek() {
     blend.active = false;
+    syncFilmSeek();
   },
   onPlayChange(playing) {
     // pressing Play with a part open: close it and go back to the guided camera
-    if (!playing || mode !== 'tour' || !focusId) return;
-    clearSelection();
-    if (followBeforeSelect) transport.setFollow(true);
+    if (playing && mode === 'tour' && focusId) {
+      clearSelection();
+      if (followBeforeSelect) transport.setFollow(true);
+    }
+    syncFilmNarration(playing);
+  },
+  onSpeed(v) {
+    narration.setRate(v);
   },
 });
 const { playback } = transport;
@@ -185,10 +191,96 @@ function syncNarrationUI(state) {
 }
 const narration = createNarration({ onChange: syncNarrationUI });
 
+// ───────────── la película y su narración van juntas (v3) ─────────────
+// Reproducir arranca la voz de la película; Pausa la congela en el mismo punto;
+// al saltar (scrub, flechas, detener) la voz salta en proporción a la imagen.
+// Si el interruptor general de narración está apagado, el Play no fuerza el audio.
+function syncFilmNarration(playing) {
+  const id = `film-${film.id}`;
+  if (playing) {
+    hideEndCard();
+    if (mode !== 'tour' || !narration.auto || !narration.enabled) return;
+    narration.setRate(playback.speed);
+    if (narration.currentId === id) {
+      // desde el principio (Repetir, o volver a verla), o seguir donde iba
+      if (playback.t <= 0.05) narration.playFromStart(id);
+      else narration.resume();
+    } else {
+      // arrancar en el punto de la película (p. ej. tras escuchar una pieza)
+      narration.playAt(id, playback.t / film.duration);
+    }
+  } else if (narration.currentId === id) {
+    narration.pause();
+  }
+}
+
+/** Al saltar en la película, la voz salta en proporción para no quedar desfasada. */
+function syncFilmSeek() {
+  const id = `film-${film.id}`;
+  if (narration.currentId !== id) return;
+  if (playback.t <= 0.05) {
+    narration.stop();
+    hideEndCard();
+    return;
+  }
+  narration.seekTo(playback.t / film.duration);
+  hideEndCard();
+}
+
+// ───────────── tarjetas de la película: apertura, final y subtítulos (v3) ─────────────
+const titleEl = $('film-title');
+const titleNameEl = titleEl.querySelector('.film-title-name');
+const endEl = $('film-end');
+const endOtherBtn = $('btn-end-other');
+let titleShown = false;
+const otherFilm = () => (film.id === 'engine' ? FILMS.aircraft : FILMS.engine);
+/** Título y botón de «la otra película» siguen a la película que se está viendo. */
+function syncFilmCards() {
+  titleNameEl.textContent = film.name;
+  endOtherBtn.textContent = `Ver «${otherFilm().name}»`;
+}
+function showEndCard() {
+  endOtherBtn.textContent = `Ver «${otherFilm().name}»`;
+  endEl.classList.add('show');
+}
+function hideEndCard() {
+  endEl.classList.remove('show');
+}
+$('btn-end-replay')?.addEventListener('click', () => {
+  hideEndCard();
+  playback.t = 0;
+  transport.setPlaying(true);
+});
+endOtherBtn?.addEventListener('click', () => {
+  hideEndCard();
+  setFilm(otherFilm().id);
+  transport.setPlaying(true);
+});
+// la tarjeta de apertura vive los 2 primeros segundos de cada película
+function syncFilmTitle() {
+  const show = playback.t < 2;
+  if (show === titleShown) return;
+  titleShown = show;
+  titleEl.classList.toggle('show', show);
+}
+// subtítulos (el texto del capítulo actual, abajo): se pueden apagar
+const subsBtn = $('btn-subtitles');
+let subtitlesOn = true;
+subsBtn?.addEventListener('click', () => {
+  subtitlesOn = !subtitlesOn;
+  document.body.classList.toggle('no-subs', !subtitlesOn);
+  subsBtn.classList.toggle('active', subtitlesOn);
+  subsBtn.setAttribute('aria-pressed', String(subtitlesOn));
+});
+
 // ───────────── the story ─────────────
 const story = createStory({ films: FILMS, onGo: (m) => (m === 'tour' ? watch() : setMode(m)), narration });
 narrBtn?.addEventListener('click', () => narration.setAuto(!narration.auto));
-narrFilmBtn?.addEventListener('click', () => narration.play(`film-${film.id}`));
+narrFilmBtn?.addEventListener('click', () => {
+  const id = `film-${film.id}`;
+  if (narration.currentId === id) narration.play(id); // pausa / reanuda (toggle)
+  else narration.playAt(id, playback.t / film.duration); // arranca en el punto de la película
+});
 infoNarrBtn?.addEventListener('click', () => {
   if (infoNarrBtn.dataset.narr) narration.play(infoNarrBtn.dataset.narr);
 });
@@ -450,6 +542,7 @@ function setMode(next) {
   if (from === 'play') play.exit();
   if (from === 'story') story.exit();
   clearSelection();
+  hideEndCard();
   compare.hide();
   picker.clearHover();
   tooltip.hidden = true;
@@ -515,6 +608,8 @@ function setFilm(id) {
   filmBtns.forEach((b) => b.classList.toggle('on', b.dataset.film === id));
   playback.t = 0;
   blend.active = false;
+  hideEndCard();
+  syncFilmCards();
   syncAddress();
 }
 filmBtns.forEach((b) =>
@@ -622,8 +717,10 @@ function tourFrame(dt) {
       playback.t = film.duration;
       transport.setPlaying(false);
       log.mark(`film-${film.id}`);
+      showEndCard();
     }
   }
+  syncFilmTitle();
   fadeHandsOn(dt);
   const { s, engine: e } = film.fill(view, playback.t);
   view.playing = playback.playing;
@@ -869,7 +966,7 @@ function cameraFrame(dt) {
   if (mode === 'story' || (mode === 'tour' && playback.follow)) {
     let { pos, target, fov } = camState;
     if (blend.active) {
-      blend.k = Math.min(1, blend.k + dt / 0.9);
+      blend.k = Math.min(1, blend.k + dt / 1.2); // un poco más lento: el paso a la cámara guiada se nota menos
       const e = smooth(blend.k);
       pos = tmpA.lerpVectors(blend.fromPos, camState.pos, e);
       target = tmpB.lerpVectors(blend.fromTarget, camState.target, e);
@@ -1070,7 +1167,7 @@ requestAnimationFrame(() => {
 
 // handles for debugging and screenshots
 window.__noryx = {
-  xp, view, controls, playback, transport, story, explore, panel, plane, planePanel, cockpit, log, ride, play, picker, setMode, setFilm, selectPart, openCard, clearSelection, stateAt,
+  xp, view, controls, playback, transport, story, explore, panel, plane, planePanel, cockpit, log, ride, play, picker, narration, setMode, setFilm, selectPart, openCard, clearSelection, stateAt,
   get mode() {
     return mode;
   },

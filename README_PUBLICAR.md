@@ -22,7 +22,7 @@ El crédito al autor original está en el `README.md` y en el apartado
 No hace falta instalar nada para publicarlo: GitHub Pages lo compila solo
 cada vez que subas cambios a la rama `main`.
 
-## Actualizar el sitio con una versión nueva (v2)
+## Actualizar el sitio con una versión nueva (v3)
 
 El ZIP `noryx-studio.zip` trae el proyecto completo (sin `node_modules`
 ni `dist`, que `.gitignore` ya excluye).
@@ -34,7 +34,7 @@ ni `dist`, que `.gitignore` ya excluye).
    repositorio `Avion.github.io`, sobrescribiendo los archivos.
    (No borres la carpeta oculta `.git` de tu copia local.)
 3. Haz commit con un mensaje como
-   `Noryx Studio v2: página en español y las 4 turbinas animadas`.
+   `Noryx Studio v3: la película suena sola, con subtítulos y tarjetas`.
 4. Haz push a `main`.
 5. En GitHub, ve a la pestaña **Actions** del repositorio y espera a que el
    flujo «Deploy to GitHub Pages» termine en verde (1–2 minutos).
@@ -70,8 +70,16 @@ y comprueba:
 - [ ] Cada paso tiene un botón **🔊 Escuchar** y suena la narración en español.
 - [ ] El botón **🔊 Narración** de arriba a la derecha apaga/enciende la
       narración automática.
-- [ ] En **Ver** (botón ▶) el botón **🔊 Narrar película** suena la
-      película completa.
+- [ ] En **Ver** (botón ▶) al darle a **Reproducir** suena sola la
+      narración de la película, con subtítulos abajo que cambian de
+      capítulo; al pausar, la voz se pausa, y al saltar en la barra la voz
+      salta con la imagen.
+- [ ] Al empezar cada película sale 2 segundos la tarjeta con su título
+      y **Noryx Studio**; al terminar sale **«Fin — ¿La vemos otra vez?»**
+      con **Repetir** y **Ver la otra película**.
+- [ ] El botón **CC Subtítulos** apaga y enciende los subtítulos; el
+      botón **🔊 Narrar película** sigue sonando la película a mano.
+- [ ] En la sección **Cómo se hizo** ya no aparece el párrafo de créditos.
 - [ ] Al hacer clic en una pieza del motor, su tarjeta tiene **🔊 Escuchar**.
 - [ ] En la vista **Avión**: el botón **Las 4 turbinas** encuadra los cuatro
       motores a la vez, y se ve aire fluyendo en las 4 turbinas.
