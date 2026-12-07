@@ -131,7 +131,7 @@ check('the five shell wakes carry no clipping planes', an225Streams.every((m) =>
 const heroStream = createAirflow();
 check('the hero wake keeps the shared plane by default (quadjet lesson)', heroStream.material.clippingPlanes === clipPlanes);
 const expSrc = fs.readFileSync('./src/experience.js', 'utf8');
-check('experience creates the An-225 wakes unclipped', expSrc.includes('createAirflow({ clipped: false, thin: true })')); // v14: thin, still unclipped
+check('experience creates the An-225 wakes unclipped', expSrc.includes('createAirflow({ clipped: false, thin: true, halo: 0.65 })')); // v14: thin, still unclipped; v15: halo pulled in
 check('experience unclips the hero wake while the Mriya is on screen', expSrc.includes('airflow.material.clippingPlanes = isAn225 ? null : clipPlanes'));
 check('experience restores the hero wake on the quadjet', expSrc.includes('airflow.material.clippingPlanes = isAn225 ? null : clipPlanes'));
 check('experience scales the hero engine to the An-225 nacelle', expSrc.includes('engine.root.scale.setScalar(isAn225 ? AN225_ENGINE_SCALE : 1)'));

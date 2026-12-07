@@ -118,7 +118,7 @@ check('no procedural wing', !names.has('an225-wing'));
 check('no procedural fins', !names.has('an225-fin'));
 check('no procedural gear group from the sculpt (the model gear rides it)',
   names.has('an225-gear'));
-check('five model shells, one per non-hero engine', an225.shells.length === 5,
+check('six model shells, one per engine (v15: the RI nacelle is a shell too)', an225.shells.length === 6,
   an225.shells.map((s) => s.name).join(' '));
 check('every shell has a spinning rotor', an225.shells.every((s) => s.userData.rotor));
 check('model visor hinge exists', an225.group.getObjectByName('an225-visor') != null);
@@ -141,14 +141,14 @@ const step = (v, seconds, dt = 0.1) => {
   for (let t = 0; t < seconds; t += dt) an225.update(v, dt);
 };
 step(view, 8);
-check('sequential start-up: all five shells spooled up',
+check('sequential start-up: all six shells spooled up (v15)',
   an225.startFactors.every((f) => f > 0.95),
   an225.startFactors.map((f) => f.toFixed(2)).join(' '));
 const before = an225.shells.map((s) => s.userData.rotor.rotation.x);
 an225.spin(1.0);
 const after = an225.shells.map((s) => s.userData.rotor.rotation.x);
 const deltas = after.map((a, i) => a - before[i]);
-check('all five model fans turn at the same speed',
+check('all six model fans turn at the same speed (v15)',
   deltas.every((d) => d > 0.9) && Math.max(...deltas) - Math.min(...deltas) < 0.05,
   deltas.map((d) => d.toFixed(3)).join(' '));
 // the visor: opens up and back
@@ -180,11 +180,12 @@ check('flap trailing edge drops (not just a rotation about the wrong point)',
   flapBox.getCenter(new THREE.Vector3()).y < 5.0, flapBox.getCenter(new THREE.Vector3()).y.toFixed(2));
 // reverser
 step({ ...view, door: 1, rearDoor: 1, flaps: 1, slats: 1, spoilers: 1, reverseAll: 1 }, 0.5);
-check('reverser grilles show on all five shells',
+check('reverser grilles show on all six shells (v15)',
   an225.shells.every((s) => s.children.some((c) => c.visible && c.geometry?.type === 'CylinderGeometry')));
-check('hero nacelle hidden, its pylon kept',
-  model.heroHide.every((m) => !m.visible)
-  && model.stations[0].parts.filter((m) => m.name.includes('Mount')).every((m) => m.visible));
+check('v15: the RI nacelle is NOT hidden — it rides the RI shell, pylon included',
+  model.heroHide.every((m) => m.visible)
+  && model.stations[0].parts.filter((m) => m.name.includes('Mount')).every((m) => m.visible)
+  && an225.shells[0].name === 'an225-model-shell-RI');
 
 console.log('— 4. the procedural fallback still builds (v12) —');
 const proc = createAn225();
@@ -199,8 +200,8 @@ console.log('— 5. wiring, credit and dist —');
 const expSrc = src('./src/experience.js');
 check('experience loads the model in the background', expSrc.includes('loadAn225Model'));
 check('experience builds with the model when ready', expSrc.includes('createAn225({ model: an225Model })'));
-check('experience parks the hero on the model station', expSrc.includes('heroBase') && expSrc.includes('heroStation'));
-check('experience places the five wakes at the measured stations', expSrc.includes('modelStations'));
+check('v15: experience hides the hero on the model Mriya (no parking any more)', expSrc.includes('engine.root.visible = !heroIsModelEngine') && !expSrc.includes('heroBase.set(hs'));
+check('experience places the six wakes at the measured stations (v15)', expSrc.includes('modelStations') && expSrc.includes('halo: 0.65'));
 check('idle build waits for the model (2.5 s cap)', expSrc.includes('buildAn225Idle'));
 const idxSrc = src('./index.html');
 check('page credits the model (An-225 panel)', idxSrc.includes('Herbert Wagner') && idxSrc.includes('GNU GPL v2.0'));

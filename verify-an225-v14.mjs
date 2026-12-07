@@ -1,8 +1,9 @@
 // Node checks for Noryx Studio v14 (the 9 errors Orla sent in 4 screenshots):
 //  1. mirrored fuselage texts are covered and re-applied as readable decals
 //     on both sides (raycast onto the real GLB skin, never mirrored)
-//  2. the hero engine is plain white with the model's chevron, at the
-//     model's fan-axis height (3.21 m), so all six nacelles match
+//  2. (v15: the hero engine no longer hangs on the Mriya at all — the
+//     model's own RI nacelle is the sixth shell, and every nacelle keeps
+//     the model's own atlas chevron, so all six nacelles match)
 //  3. the open visor is lit (nose light, brighter hold, slate-blue seats)
 //  4. the rear ramp stows inside the tail cone and slides out to the ground
 //  5. the wing/tailplanes/nacelles are clean sky-reflecting white, the gear
@@ -89,9 +90,9 @@ check('wing-C is clean white too (was grey material 3)',
 check('tailplane is clean white',
   meshByName['L-TailPlane-C'].material.map === null
   && meshByName['L-TailPlane-C'].material.color.getHexString() === 'e9ebec');
-check('nacelle casings are clean white (no atlas)',
-  meshByName['Engine-RM-Casing'].material.map === null
-  && meshByName['Engine-RM-Casing'].material.color.getHexString() === 'eceeeb');
+check('v15: nacelle casings KEEP the atlas map (the model chevron is back)',
+  meshByName['Engine-RM-Casing'].material.map !== null
+  && near(meshByName['Engine-RM-Casing'].material.roughness, 0.38, 0.02));
 check('fan keeps its textured disc',
   meshByName['Engine-RM-Fan'].material.map !== null);
 check('fuselage keeps its atlas (the livery lives there)',
@@ -122,8 +123,8 @@ const decalNames = ['an225-decal-reg-near', 'an225-decal-reg-far', 'an225-decal-
 check('all ten decals exist', decalNames.every((n) => byName[n]), decalNames.filter((n) => !byName[n]).join(', '));
 check('no v13 hero ring bands left',
   !byName['an225-hero-band-blue'] && !byName['an225-hero-band-yellow']);
-check('both hero chevron decals exist',
-  byName['an225-hero-chevron-near'] && byName['an225-hero-chevron-far']);
+check('v15: no hero chevron decals any more (the model chevron is on the casings)',
+  !byName['an225-hero-chevron-near'] && !byName['an225-hero-chevron-far']);
 // every decal sits on the skin (0.06 m proud) with its normal outward, and
 // its local +x runs tail→nose on the near side and nose→tail on the far
 // side — i.e. the text reads correctly from that side, never mirrored.
@@ -216,15 +217,12 @@ an225.setDoor(1);
 step({ ...view, door: 1 }, 3);
 check('fuselage nose title appears once the visor opens', fusTitleNear.visible === true
   && near(an225.door, 1, 0.01), `door=${an225.door.toFixed(2)}`);
-// the hero chevrons sit at the fan-axis height, on the cowl's sides
-const chev = byName['an225-hero-chevron-near'];
-const chevPos = chev.getWorldPosition(new THREE.Vector3());
-check('hero chevron at the fan-axis height, on the cowl',
-  near(chevPos.y, model.heroStation.y + 0.25, 0.1) && near(Math.abs(chevPos.z - model.heroStation.z), 1.68, 0.1),
-  `(${chevPos.x.toFixed(2)}, ${chevPos.y.toFixed(2)}, ${chevPos.z.toFixed(2)})`);
-// explode hides the chevrons (they are painted on the assembled cowl)
+// v15: no hero chevrons any more — the six nacelles wear the model's own
+// atlas chevron, so there is nothing procedural to position or hide.
+// explode still runs (it fades the hero pylon in the procedural build).
 an225.setExplode(0.5);
-check('hero chevrons hide while the engine is exploded', chev.visible === false);
+check('v15: no hero chevron objects exist to hide on explode',
+  !byName['an225-hero-chevron-near'] && !byName['an225-hero-chevron-far']);
 an225.setExplode(0);
 
 console.log('— 3. the visor, the hold and the rear ramp —');
@@ -264,14 +262,14 @@ an225.setRearDoor(0);
 step({ ...view, door: 1, rearDoor: 0 }, 3);
 check('rear ramp hides again when the door shuts', rearRamp.visible === false);
 
-console.log('— 4. the five shells ride at their fan-axis heights —');
+console.log('— 4. the six shells ride at their fan-axis heights (v15) —');
 const stations = model.stations;
-const shellYOk = an225.shells.every((s, i) => near(s.position.y, stations[i + 1].fan.y, 0.05));
+const shellYOk = an225.shells.every((s, i) => near(s.position.y, stations[i].fan.y, 0.05));
 check('shells sit at their measured fan heights (3.21 / 2.85 / 2.57)',
   shellYOk, an225.shells.map((s) => s.position.y.toFixed(2)).join(' '));
 step({ ...view, door: 0, rearDoor: 0, an225Running: true }, 5);
 check('shells stay at fan height while spooling (vibration no longer resets y to 0)',
-  an225.shells.every((s, i) => near(s.position.y, stations[i + 1].fan.y, 0.05)),
+  an225.shells.every((s, i) => near(s.position.y, stations[i].fan.y, 0.05)),
   an225.shells.map((s) => s.position.y.toFixed(2)).join(' '));
 // the reverser grille is a ring around the engine axis (bbox 0.7 along x)
 const grilleOk = an225.shells.every((s) => {
@@ -314,15 +312,15 @@ check('thin airflow: fewer streaks (6000 vs 10200 quads) and width factor 0.6',
   && thin.userData.widthFactor === 0.6 && fat.userData.widthFactor === 1,
   `thin=${thin.geometry.index.count / 6} quads, fat=${fat.geometry.index.count / 6} quads`);
 const expSrc = src('./src/experience.js');
-check('experience parks the hero at the fan-axis height (heroBase.y)',
-  expSrc.includes('heroBase.set(hs ? hs.x : ENGINE_X, hs ? (hs.y ?? 0) : 0, hs ? hs.z : 0)')
-  && expSrc.includes('engine.root.position.set(heroBase.x, heroBase.y, heroBase.z)')
-  && expSrc.includes('airflow.position.set(heroBase.x, heroBase.y, heroBase.z)'));
+check('v15: experience hides the hero on the model Mriya (no parking any more)',
+  expSrc.includes('engine.root.visible = !heroIsModelEngine')
+  && expSrc.includes('airflow.visible = !heroIsModelEngine')
+  && !expSrc.includes('heroBase.set(hs'));
 check('experience repaints the hero cowl on the An-225 switch',
   expSrc.includes('engine.setPlainCowl(isAn225)'));
-check('experience builds thin wakes at the measured fan heights',
-  expSrc.includes('createAirflow({ clipped: false, thin: true })')
-  && expSrc.includes('m.position.set(s ? s.x : ENGINE_X, s ? s.fan.y : 0, s ? s.z : z)'));
+check('v15: experience builds six thin wakes at the measured fan heights, halo pulled in',
+  expSrc.includes('createAirflow({ clipped: false, thin: true, halo: 0.65 })')
+  && expSrc.includes('stations.map((s) => ({ x: s.x, y: s.fan.y, z: s.z }))'));
 check('experience thins the An-225 wakes (density 0.6, ambient 0.35)',
   expSrc.includes('u.uDensity.value = v.flowDensity * 0.6')
   && expSrc.includes('u.uAmbient.value = v.ambient * AMBIENT_SCALE * 0.35'));

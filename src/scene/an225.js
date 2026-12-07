@@ -150,33 +150,6 @@ function mpiaText() {
   });
 }
 
-/** The D-18T nacelle chevron: a swept blue triangle, point toward the
- * intake, with a yellow top edge — the model's own nacelles wear it.
- * `mirror` draws it point-right, for the far side (its plane is flipped). */
-function chevronTex(mirror = false) {
-  return canvasTex(512, 256, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    const X = (u) => (mirror ? w - u : u);
-    // blue swept triangle: point at the intake end, wide at the rear
-    g.fillStyle = '#1f4fa3';
-    g.beginPath();
-    g.moveTo(X(20), h * 0.52);
-    g.lineTo(X(w - 20), h * 0.08);
-    g.lineTo(X(w - 20), h * 0.96);
-    g.closePath();
-    g.fill();
-    // yellow edge along the top of the sweep
-    g.fillStyle = '#ffd21f';
-    g.beginPath();
-    g.moveTo(X(20), h * 0.52);
-    g.lineTo(X(w - 20), h * 0.08);
-    g.lineTo(X(w - 20), h * 0.2);
-    g.lineTo(X(120), h * 0.58);
-    g.closePath();
-    g.fill();
-  });
-}
-
 /** The fin's livery: the Antonov globe + AIRLINES over a swept blue/yellow
  * band, like the model's outer fins. `mirror` flips the sweep for the far fin. */
 function finLiveryTex(mirror = false) {
@@ -2070,14 +2043,25 @@ export function createAn225({ model = null } = {}) {
   }
 
   } else {
-    // v13: the model's own nacelles. Each non-hero engine becomes a shell
-    // group at its measured station (Noryx frame, so update()'s vibration
-    // and the airflow anchors line up); the fan mesh rides a spinner group
+    // v13: the model's own nacelles. Every engine becomes a shell group
+    // at its measured station (Noryx frame, so update()'s vibration and
+    // the airflow anchors line up); the fan mesh rides a spinner group
     // so spin() turns it about the engine axis, and the reverser grille,
     // start-up smoke and reverse mist are the same procedural add-ons the
     // old shells wore.
+    // v15: ALL SIX, including the near inboard one (i = 0). Until v14 the
+    // model's RI nacelle was hidden and the lesson engine hung there
+    // instead — but that parking only applied when the model happened to
+    // be loaded before the aircraft was built, so in Orla's session the
+    // hero stayed at the quadjet's (ENGINE_X, 0, 0): a full nacelle
+    // diameter below the other five, wearing the lesson's red livery,
+    // with its own wake hanging under the wing. Now the model's own RI
+    // nacelle is the sixth engine, built exactly like the other five,
+    // and the lesson engine simply hides on the model Mriya
+    // (experience.js). The six nacelles, fans, grilles, smoke and mist
+    // are now literally the same construction.
     const grilleMat = new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
-    for (let i = 1; i < model.stations.length; i++) {
+    for (let i = 0; i < model.stations.length; i++) {
       const st = model.stations[i];
       const shell = new THREE.Group();
       shell.name = `an225-model-shell-${st.code}`;
@@ -2138,33 +2122,11 @@ export function createAn225({ model = null } = {}) {
       reverseMists.push({ mat: mistMat });
       shells.push(shell);
     }
-    // hide the model's own near-inboard nacelle: the lesson engine hangs
-    // there instead, on the model's own pylon (kept visible)
-    for (const m of model.heroHide) m.visible = false;
-    const hs = model.heroStation;
-    // v14: the hero engine wears the model's own chevron, not the v13 ring
-    // bands (full rings that the real nacelles do not have, and they sat at
-    // y=0 while the engine is at y=3.21). One swept blue/yellow chevron per
-    // side, at the fan-axis height, on the aft two thirds of the cowl —
-    // where the model's own chevrons sit (measured on Engine-RM-Casing).
-    // They hide while the engine is exploded (see setExplode).
-    {
-      const chevX = hs.x + 1.72 * AN225_ENGINE_SCALE; // centre of the chevron
-      const chevY = hs.y + 0.25; // just above the engine axis, like the model
-      const chevZ = 1.68; // just proud of the 3.06 m cowl at that height
-      const tilt = Math.atan2(0.25, 1.63);
-      for (const side of [1, -1]) {
-        const wrap = new THREE.Group();
-        wrap.name = `an225-hero-chevron-${side > 0 ? 'near' : 'far'}`;
-        const m = decal(chevronTex(side < 0), 2.6, 0.9);
-        if (side < 0) m.rotation.y = Math.PI;
-        wrap.add(m);
-        wrap.position.set(chevX, chevY, hs.z + side * chevZ);
-        wrap.rotation.x = -side * tilt;
-        group.add(wrap);
-        heroChevrons.push(wrap);
-      }
-    }
+    // v15: the model's own near-inboard nacelle is NOT hidden any more —
+    // it is the sixth shell (built above, i = 0). Its pylon rides the
+    // shell like the other five. The lesson engine no longer hangs here.
+    // (v13/v14 hid these 11 meshes and parked the hero on the station;
+    // see experience.js for why that parking could never be trusted.)
 
     // v14 — ERROR 1: the GLB's fuselage texture is MIRRORED on both sides
     // (verified from the atlas: strip A reads tail-to-nose, strip B
@@ -2542,7 +2504,7 @@ export function createAn225({ model = null } = {}) {
   let slT = 0;
   let spT = 0;
   let loadFlex = 0;
-  const startFactor = [0, 0, 0, 0, 0]; // one spool-up factor per shell engine
+  const startFactor = shells.map(() => 0); // one spool-up factor per shell engine (6 on the model, 5 procedural)
   let startClock = 0;
   let lastRev = -1;
   let clock = 0;

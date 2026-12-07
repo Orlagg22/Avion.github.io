@@ -93,7 +93,16 @@ export function polishAn225ModelMaterials(scene) {
       o.material = std('geardoor', { color: '#eceeeb', roughness: 0.4, metalness: 0.05, envMapIntensity: 1.0 });
     } else if (/WheelWell$/.test(n)) {
       o.material = std('well', { color: '#33363b', roughness: 0.9, metalness: 0, envMapIntensity: 0.4 });
-    } else if (/^Engine-[A-Z]{2}-(Casing|Bypass-C|Jetpipe|Jetpipe-C|Mount)/.test(n)) {
+    } else if (/^Engine-[A-Z]{2}-(Casing|Bypass-C)/.test(n)) {
+      // v15: the nacelle body KEEPS its atlas map — the model's own
+      // blue/yellow chevron lives there. v14 stripped it to plain white,
+      // so the five model nacelles lost their chevron while the hero wore
+      // a procedural one: the six engines could never look the same.
+      // (key 'cowlAtlas', not 'cowl': that key is the plain-white
+      // cowlWhite() material — sharing it would hand the casings the
+      // plain material or the nozzles the atlas, whichever traversed first)
+      o.material = keepTex('cowlAtlas', 0.38, 1.1);
+    } else if (/^Engine-[A-Z]{2}-(Jetpipe|Jetpipe-C|Mount)/.test(n)) {
       o.material = cowlWhite();
     } else if (/^Engine-[A-Z]{2}-Fan$/.test(n)) {
       o.material = keepTex('fan', 0.5, 0.8);

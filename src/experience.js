@@ -146,14 +146,28 @@ export async function createExperience(canvas, opts = {}) {
     // v13: with the model, each wake sits at its measured station (the
     // model's engines are staggered along the swept wing, and closer to
     // the fuselage than the procedural shells were).
+    // v15: SIX streams, one per engine, each anchored ON its engine's
+    // axis — intake-lip x, fan-axis y, station z. v13 parked them at
+    // y=0 (under the wing) and v14 fixed the five shells but the hero's
+    // own stream still hung at the quadjet's y=0 whenever the model
+    // station never applied — that is the blue cloud Orla saw flowing
+    // UNDER the engines. With the model loaded there is no hero stream
+    // any more (the hero hides, below): the sixth stream is the RI
+    // shell's, identical to the other five. Without the model
+    // (procedural fallback) there are five shell streams and the hero's
+    // own stream still covers the near inboard engine.
+    // The halo is pulled in (0.65) so the ambient ring hugs the nacelle
+    // instead of floating detached below it.
     const stations = an225.modelStations;
-    airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z, i) => {
-      const s = stations ? stations[i + 1] : null;
+    const streamDefs = stations
+      ? stations.map((s) => ({ x: s.x, y: s.fan.y, z: s.z }))
+      : AN225_ENGINE_Z.slice(1).map((z) => ({ x: ENGINE_X, y: 0, z }));
+    airflowsAn225 = streamDefs.map(({ x, y, z }) => {
       // v14: thin streams (fewer ambient streaks, narrower) on their
       // measured fan-axis height — v13 parked them at y=0, under the wing,
       // where six overlapping halos read as one blue cloud.
-      const m = createAirflow({ clipped: false, thin: true });
-      m.position.set(s ? s.x : ENGINE_X, s ? s.fan.y : 0, s ? s.z : z);
+      const m = createAirflow({ clipped: false, thin: true, halo: 0.65 });
+      m.position.set(x, y, z);
       m.userData.noPick = true;
       m.layers.set(LAYER.OVERLAY);
       rig.add(m);
@@ -242,7 +256,7 @@ export async function createExperience(canvas, opts = {}) {
   let animTime = 0; // advances only while the scene is "playing": spin and glow freeze on pause
   let flowTime = 0; // the airflow's own clock, so the throttle can speed it up without a jump
   let heroAn225 = false; // whether the hero engine is currently shrunk/unclipped as the Mriya's
-  let heroModel = false; // whether the hero is parked on the model's inboard station
+  let heroReplaced = false; // whether the hero is currently hidden because the model's own RI nacelle is the sixth engine (v15)
   const heroBase = new THREE.Vector3(ENGINE_X, 0, 0); // the hero engine's rest position
   let focus = 8; // metres along the view axis that the lens is focused at
   const fx = { bang: 0, blow: 0, hot: 0, flow: 0, jet: 0, surge: 0, sparks: 0, torch: 0, burner: 0 };
@@ -360,21 +374,22 @@ export async function createExperience(canvas, opts = {}) {
       // it the odd engine out. Back on the quadjet it gets its livery back.
       engine.setPlainCowl(isAn225);
     }
-    // v13: with the model, the hero engine moves to the model's near
-    // inboard station — its fan lines up with the model's other five
-    // (the model's engines sit further forward and closer in than the
-    // procedural shells did, so the old station would float between two
-    // nacelles). Its wake moves with it.
-    // v14: the station carries the fan-axis HEIGHT too (3.21 m) — v13
-    // parked the engine (and its wake) at y=0, a full nacelle diameter
-    // below the other five, detached from its pylon.
-    const useModel = isAn225 && !!an225?.model;
-    if (useModel !== heroModel) {
-      heroModel = useModel;
-      const hs = useModel ? an225.heroStation : null;
-      heroBase.set(hs ? hs.x : ENGINE_X, hs ? (hs.y ?? 0) : 0, hs ? hs.z : 0);
-      engine.root.position.set(heroBase.x, heroBase.y, heroBase.z);
-      airflow.position.set(heroBase.x, heroBase.y, heroBase.z);
+    // v15: the lesson engine no longer hangs on the Mriya at all. v13/v14
+    // parked it on the model's near inboard station, but that parking only
+    // applied when the model happened to be loaded before the aircraft was
+    // built — in Orla's session it stayed at the quadjet's (ENGINE_X, 0, 0),
+    // a full nacelle diameter below the other five, wearing the lesson's
+    // red livery, with its own wake hanging under the wing. Now the model's
+    // own RI nacelle is the sixth engine (a shell like the other five, in
+    // an225.js) and the lesson engine — with its stream — simply hides
+    // while the model Mriya is on screen. In the procedural fallback the
+    // hero still IS the near inboard engine, so it stays visible there;
+    // everywhere else (story, films, quadjet) it is the hero as always.
+    const heroIsModelEngine = isAn225 && !!an225?.model;
+    if (heroIsModelEngine !== heroReplaced) {
+      heroReplaced = heroIsModelEngine;
+      engine.root.visible = !heroIsModelEngine;
+      airflow.visible = !heroIsModelEngine;
     }
     aircraft.group.visible = v.aircraft && !isAn225;
     if (an225) an225.group.visible = v.aircraft && isAn225;

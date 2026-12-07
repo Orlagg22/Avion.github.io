@@ -19,6 +19,7 @@ const vert = /* glsl */ `
   uniform float uWidth;
   uniform float uBypass;   // 1 = turbofan, 0 = turbojet (no bypass stream)
   uniform float uReverse;  // 0 = normal, 1 = thrust reverser deployed
+  uniform float uHalo;     // ambient-lane radius scale (1 = the quadjet's wide halo)
   uniform vec2  uRes;
   uniform vec4  uPhase; // suck, squeeze, bang, blow (0..1)
 
@@ -73,7 +74,13 @@ const vert = /* glsl */ `
       }
       r = mix(ri * (1.0 + 0.45 * cap), band, smoothstep(1.0, 1.6, x));
     } else {
-      r = 1.95 + f * 2.5 + 0.35 * exp(-(x - 1.4) * (x - 1.4) / 5.0);
+      // ambient air sliding past the nacelle. v15: uHalo pulls the ring
+      // in — at 1.0 the halo floats 0.5–3 m clear of the 1.49 m nacelle,
+      // so from behind-below it reads as a glowing ring detached UNDER
+      // the engine; at 0.65 it hugs the cowl (inner streaks hide inside
+      // it, outer ones reach ~1.4 m off the surface) and the air reads
+      // as moving past the engine, not as a cloud below it.
+      r = (1.95 + f * 2.5) * uHalo + 0.35 * exp(-(x - 1.4) * (x - 1.4) / 5.0) * uHalo;
       vis = 0.5;
     }
 
@@ -182,8 +189,11 @@ const frag = /* glsl */ `
  *   the An-225's five shells: fewer ambient-lane streaks (the big halo
  *   that read as a blue cloud under the wing) and a narrower width factor,
  *   so the wake reads as air moving, not smoke.
+ * @param {number} [opts.halo=1] — v15: ambient-lane radius scale. The
+ *   An-225's streams use 0.65 so the halo hugs the nacelle instead of
+ *   floating detached below it (see the shader note); the quadjet keeps 1.
  */
-export function createAirflow({ clipped = true, thin = false } = {}) {
+export function createAirflow({ clipped = true, thin = false, halo = 1 } = {}) {
   const counts = thin
     ? [[0, 2400], [1, 3000], [2, 600]]
     : [[0, 3600], [1, 4600], [2, 2000]];
@@ -241,6 +251,7 @@ export function createAirflow({ clipped = true, thin = false } = {}) {
       uWidth: { value: 1.6 },
       uBypass: { value: 1 },
       uReverse: { value: 0 },
+      uHalo: { value: halo },
       uGain: { value: 1 },
       uRes: { value: new THREE.Vector2(1280, 720) },
       uPhase: { value: new THREE.Vector4() },
@@ -251,6 +262,8 @@ export function createAirflow({ clipped = true, thin = false } = {}) {
   mesh.renderOrder = 5;
   // v14: resize() scales every stream's uWidth by this factor
   mesh.userData.widthFactor = thin ? 0.6 : 1;
+  // v15: the ambient halo's radius scale, for the checks
+  mesh.userData.halo = halo;
   return mesh;
 }
 

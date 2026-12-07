@@ -183,7 +183,7 @@ export const HOTSPOTS = [
 // The same markers, on the An-225 (`at` in An-225 coordinates).
 // The cargo and cockpit anchors sit well apart (12 m) so their pills never cover each other.
 export const AN225_HOTSPOTS = [
-  { id: 'engine', label: 'Motor', at: [-18.3, 0.5, -4], go: 'explore' },
+  { id: 'engine', label: 'Motor', at: [-18.3, 3.2, -4], go: 'explore' }, // v15: was y=0.5 (authored for the v13 hero at y=0) — the fan axis is at 3.21
   { id: 'wing', label: 'Ala alta y tren', at: [3, 5.6, 11.5], view: 'wing' },
   { id: 'cabin', label: 'Bodega de carga', at: [-30, 5.5, -9.5], view: 'cabin' },
   { id: 'cockpit', label: 'Cabina de vuelo', at: [-36, 7.2, -12], view: 'cockpit' },

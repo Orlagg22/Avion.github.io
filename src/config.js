@@ -142,7 +142,7 @@ export const LABELS = [
   // anchors in An-225 coordinates (fuselage axis y = 4.0, z = -13.5).
   // In Aircraft mode labelT is null, so `show` is ignored and `when` gates on the view.
   {
-    id: 'm-eng', set: 'an225', part: 'an225', at: [-13.4, 0.2, 3.9], off: [-160, -80], title: 'Seis motores D-18T',
+    id: 'm-eng', set: 'an225', part: 'an225', at: [-12.9, 2.9, 3.9], off: [-160, -80], title: 'Seis motores D-18T', // v15: was y=0.2 (authored for the v13 engines at y=0) — the RM fan axis is at 2.85
     sub: () => 'Tres bajo cada ala · 23 t de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
   },
   {

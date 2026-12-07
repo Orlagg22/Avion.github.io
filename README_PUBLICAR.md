@@ -37,6 +37,14 @@ La v10 replica el An-225 con medidas exactas tomadas de un modelo 3D real usado 
 
 La v11 arregla lo que se veía en las dos capturas de Orla: los dos motores de la derecha parecían apagados porque el plano de recorte de la lección borraba sus estelas de aire en modo Avión (ahora las 6 estelas no se recortan nunca); las 6 nacelas miden lo mismo (Ø 3.06 m, el motor héroe se encoge a ese tamaño solo con el An-225 y lleva sus franjas azul/amarilla); la nariz ya no es un manchón negro (la puerta trasera muestreaba por error la pared interior oscura de la textura, el parabrisas es cristal claro con reflejo, el panel de instrumentos brilla, los marcos del parabrisas y de las puertas del tren son grises y hay luz de relleno para la panza y la parte de abajo); el ala tiene las líneas de paneles más suaves, más reflejo del cielo y spoilers grises con junta en vez de rectángulos negros; y las etiquetas del An-225 se apilan en carriles laterales sin solaparse entre sí ni con las pastillas, también en el móvil. Todo verificado en Node (60 comprobaciones en `verify-an225-v11.mjs`; v9 y v10 siguen en verde, 62 y 26).
 
+La v12 arregla el disco oscuro gigante de la vista «Las 6 turbinas» (el tubo recto de la bodega asomaba por el visor cónico de la nariz) y optimiza la carga (el An-225 se construye en segundo plano, de 961 a 259 mallas al arrancar).
+
+La v13 integra el modelo 3D real del An-225 (FlightGear, GPL v2) en vez de esculpirlo: fuselaje, ala, doble deriva, tren de 32 ruedas y las 6 nacelas son el modelo, con su librea de Leipzig correcta; la bodega, la cabina, la grúa y los pilones del Buran siguen siendo código procedural.
+
+La v14 arregla los 9 errores que Orla encontró en las capturas de la v13: texto espejado (parches blancos + calcomanías UR-82060 / ANTONOV 225 / МРІЯ + bandera), el visor abierto ya no es una caja negra, la rampa trasera se guarda dentro del cono de cola, ala y deriva más pulidas, estelas más finas, suelo siempre visible con el An-225 y etiquetas clavadas a la pantalla.
+
+La v15 arregla lo de las dos capturas de Orla: una turbina distinta y más abajo, y el aire pasando por debajo de los motores. El motor distinto era el motor héroe de la lección del cuatrimotor, que en vivo seguía descolgado 3.21 m por debajo del eje del ventilador con su librea roja (el aparcado de la v14 solo se aplicaba cuando el modelo cargaba antes de construir el avión). En la v15 el héroe se oculta mientras está el modelo y la sexta turbina es la nacela del propio modelo, construida igual que las otras cinco, con su chevron azul/amarillo original de vuelta en las seis (la v14 lo había quitado al ponerlas blancas). El aire ahora va por el eje de cada motor: las 6 estelas nacen en la toma delantera (eje del ventilador: 3.21 m las interiores, 2.85 m las centrales, 2.57 m las exteriores — así es el ala real, con anhedral, no un error) y el halo ambiental se ciñe a la nacela en vez de flotar despegado debajo. Los 6 ventiladores giran igual, arrancan en secuencia, la reversa se ve igual en los 6 y el panel «Las 6 turbinas» muestra 6 barras N1 iguales. Todo verificado en Node (32 comprobaciones nuevas en `verify-an225-v15.mjs`; v9–v14 siguen en verde: 62, 26, 60, 41, 55 y 61).
+
 ## Dónde está publicado
 
 - **Repositorio:** https://github.com/orlagg22/Avion.github.io
@@ -48,7 +56,7 @@ La v11 arregla lo que se veía en las dos capturas de Orla: los dos motores de l
 No hace falta instalar nada para publicarlo: GitHub Pages lo compila solo
 cada vez que subas cambios a la rama `main`.
 
-## Actualizar el sitio con una versión nueva (v9)
+## Actualizar el sitio con una versión nueva (v15)
 
 El ZIP `noryx-studio.zip` trae el proyecto completo (sin `node_modules`
 ni `dist`, que `.gitignore` ya excluye).
