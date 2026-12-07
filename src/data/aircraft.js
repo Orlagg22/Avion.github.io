@@ -163,8 +163,13 @@ export const AN225_VIEWS = {
   wing: { pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
   cabin: { pos: [-72, 9, 12], target: [-37, 5, -13], fov: 32 },
   cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
-  // all six engines in one frame, from the front and the near side
-  engines: { pos: [-52, 7, 58], target: [-6, 1, -13], fov: 40 },
+  // all six engines in one frame, from the front and above: the fan faces
+  // point at the camera, so all six nacelles read as separate engines
+  // (v12: the old camera was low and side-on — the far three hid behind
+  // the fuselage and read as flat white blobs, and a close zoom put the
+  // camera inside the nose's dark hold opening. Verified in Node: with
+  // this camera all six engine centres raycast clear of the fuselage.)
+  engines: { pos: [-60, 36, 30], target: [-12, 2, -13], fov: 40 },
 };
 
 // Markers on the whole-aircraft view. `at` is in aircraft coordinates.

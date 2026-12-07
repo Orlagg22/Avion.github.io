@@ -232,10 +232,18 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
       return { ...h, el: b, anchor: anchorOf(h.at), shown: false };
     });
   }
+  // v12: the An-225's spots are added later (setAn225), once the aircraft
+  // is built in the background — the Mriya is no longer built at startup.
   const spotsByAircraft = {
     quad: makeSpots(HOTSPOTS, (at) => aircraft.anchor(at)),
-    an225: makeSpots(AN225_HOTSPOTS, (at) => an225.anchor(at)),
+    an225: [],
   };
+  let an225Obj = an225 ?? null;
+  const addAn225Spots = () => {
+    if (!an225Obj || spotsByAircraft.an225.length) return;
+    spotsByAircraft.an225 = makeSpots(AN225_HOTSPOTS, (at) => an225Obj.anchor(at));
+  };
+  addAn225Spots();
 
   // the pills' screen rects, refreshed by updateHotspots: labels.js keeps its
   // boxes clear of them, so a pill and a label can never sit on each other
@@ -244,6 +252,11 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
   sync();
   return {
     sync,
+    /** The An-225's hotspots, added once the aircraft exists (v12: built in the background). */
+    setAn225(a) {
+      an225Obj = a;
+      addAn225Spots();
+    },
     get pillRects() { return pillRects; },
     /** Show the engines turning together: same N1 on every bar. */
     setEngines(n1, reverse) {

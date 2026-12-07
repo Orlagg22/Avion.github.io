@@ -36,6 +36,10 @@
       animation: loadspin 0.9s linear infinite; }
     @keyframes loadspin { to { transform: rotate(360deg); } }
     #loading .load-text { letter-spacing: 0.2em; font-size: 12px; text-transform: uppercase; }
+    /* v12: real progress — a bar under the spinner that fills as the scene builds */
+    #loading .load-bar { width: 220px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+    #loading .load-fill { height: 100%; width: 0%; border-radius: 2px; background: #7fb4ff; transition: width 0.25s ease; }
+    #loading .load-pct { font-size: 11px; letter-spacing: 0.15em; color: rgba(243, 238, 251, 0.5); }
   </style>
 </head>
 <body data-mode="story">
@@ -723,7 +727,9 @@
     <div class="load-inner">
       <div class="load-brand"><b>NORYX</b> STUDIO</div>
       <div class="load-spin" aria-hidden="true"></div>
-      <div class="load-text">Preparando Noryx Studio…</div>
+      <div class="load-bar" aria-hidden="true"><div class="load-fill" id="load-fill"></div></div>
+      <div class="load-text" id="load-text">Preparando Noryx Studio…</div>
+      <div class="load-pct" id="load-pct">0 %</div>
     </div>
   </div>
 

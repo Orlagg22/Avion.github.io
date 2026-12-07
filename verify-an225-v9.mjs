@@ -180,7 +180,7 @@ check('rear door closes', an225.rearDoor < 0.02, `rearDoorT ${an225.rearDoor.toF
 // crane travel: parked aft (-18) → forward (-38) → back
 check('crane parked aft', near(an225.craneX, -18, 0.5), `x ${an225.craneX.toFixed(2)}`);
 step({ ...base, crane: 0 });
-check('crane travels forward', near(an225.craneX, -38, 0.5), `x ${an225.craneX.toFixed(2)}`);
+check('crane travels forward (v12: to the visor hinge -32, was -38 inside the nose)', near(an225.craneX, -32, 0.5), `x ${an225.craneX.toFixed(2)}`);
 step({ ...base, crane: 1 });
 check('crane returns aft', near(an225.craneX, -18, 0.5), `x ${an225.craneX.toFixed(2)}`);
 

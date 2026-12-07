@@ -118,7 +118,12 @@ export function packRailLayout(cards, pills, bounds) {
 export function createLabels(engine, aircraft, an225) {
   const host = document.getElementById('labels');
   const svg = document.getElementById('leaders');
-  const items = LABELS.map((def) => {
+  const items = [];
+  let an225LabelsDone = false;
+  // v12: the An-225's labels are added later (setAn225), once the aircraft
+  // is built in the background — the Mriya is no longer built at startup,
+  // so its anchors do not exist yet when the labels are created.
+  const addItem = (def) => {
     const el = document.createElement('div');
     el.className = `label ${def.kind ?? ''} ${def.cls ?? ''}`.trim();
     if (!def.sub) el.classList.add('title-only');
@@ -133,8 +138,15 @@ export function createLabels(engine, aircraft, an225) {
       def.part === 'an225' ? an225.anchor(def.at)
       : def.part === 'aircraft' ? aircraft.anchor(def.at)
       : engine.anchor(def.part, def.at);
-    return { def, el, line, dot, anchor, set: def.set ?? 'engine', html: '', w: 0, h: 0, init: false, alpha: 0, shown: null };
-  });
+    items.push({ def, el, line, dot, anchor, set: def.set ?? 'engine', html: '', w: 0, h: 0, init: false, alpha: 0, shown: null });
+  };
+  const addAn225Items = () => {
+    if (an225LabelsDone || !an225) return;
+    an225LabelsDone = true;
+    for (const def of LABELS) if (def.part === 'an225') addItem(def);
+  };
+  for (const def of LABELS) if (def.part !== 'an225') addItem(def);
+  addAn225Items();
 
   const world = new THREE.Vector3();
   const ndc = new THREE.Vector3();
@@ -332,5 +344,12 @@ export function createLabels(engine, aircraft, an225) {
     }
   }
 
-  return { update };
+  return {
+    update,
+    /** The An-225's labels, added once its anchors exist (v12: the Mriya is built in the background). */
+    setAn225(a) {
+      an225 = a;
+      addAn225Items();
+    },
+  };
 }

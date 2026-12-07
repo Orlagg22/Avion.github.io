@@ -52,7 +52,16 @@ const FAR = { sky: 900, ground: 5200 }; // camera far plane: the runway needs ki
  * Async because the livery artwork is rasterised first. The photographic sky is not waited for:
  * the scene starts on a procedural sky and switches when the photograph arrives.
  */
-export async function createExperience(canvas) {
+export async function createExperience(canvas, opts = {}) {
+  const { onAn225Ready, onProgress } = opts;
+  // v12: real loading progress — each step reports, then yields a tick so
+  // the browser repaints the bar (a synchronous build would otherwise jump
+  // straight from 5 % to 100 % without the user ever seeing it move).
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const progress = async (pct, label) => {
+    onProgress?.(pct, label);
+    await tick();
+  };
   const renderer = new THREE.WebGLRenderer({
     canvas,
     antialias: false, // multisampling happens in post.js's scene target
@@ -72,6 +81,7 @@ export async function createExperience(canvas) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 900);
 
+  await progress(5, 'Motor 3D…');
   // livery sheets go onto the source materials before the engine clones them per part
   try {
     applyLivery(M, await loadLivery(renderer));
@@ -81,10 +91,12 @@ export async function createExperience(canvas) {
 
   let ready = false;
   let brakeGain = 1;
+  await progress(15, 'Librea…');
   const env = await setupEnvironment(scene, renderer, { onChange: () => ready && calibrate() });
   env.setShadow(SHADOW.engine);
   let shadowWide = false;
 
+  await progress(30, 'Cielo y luz…');
   // Everything that flies sits in one rig, so the whole aircraft can pitch about its main wheels
   // on landing. The rig stays at the origin otherwise: the aircraft never travels, the runway does.
   const rig = new THREE.Group();
@@ -95,14 +107,42 @@ export async function createExperience(canvas) {
   engine.root.position.set(ENGINE_X, 0, 0);
   rig.add(engine.root);
 
+  await progress(50, 'Motor…');
   const aircraft = createAircraft();
   rig.add(aircraft.group);
 
+  await progress(62, 'Cuatrimotor…');
+
   // the second aircraft: the Antonov An-225. Its near inboard engine IS the hero
   // engine (same station), so it only builds the other five nacelles.
-  const an225 = createAn225();
-  an225.group.visible = false;
-  rig.add(an225.group);
+  // v12: NOT built at startup — it is the heaviest single build (~700 meshes,
+  // ~30 canvas textures) and the default view is the quadjet story. It is
+  // built in the background once the browser is idle (so it is ready before
+  // the user usually reaches it), or synchronously the first time the Mriya
+  // is selected. Until then every use below is guarded by `if (an225)`.
+  let an225 = null;
+  let airflowsAn225 = [];
+  const ensureAn225 = () => {
+    if (an225) return an225;
+    an225 = createAn225();
+    an225.group.visible = false;
+    rig.add(an225.group);
+    // the An-225's other five engines breathe on the same clock, too.
+    // Their wakes are NEVER clipped: the lesson's cutaway plane (z <= -0.01 in
+    // Aircraft mode) would erase the two near-side engines' streams entirely
+    // and half of the hero's, so they looked dead while the far side ran.
+    airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z) => {
+      const m = createAirflow({ clipped: false });
+      m.position.set(ENGINE_X, 0, z);
+      m.userData.noPick = true;
+      m.layers.set(LAYER.OVERLAY);
+      rig.add(m);
+      return m;
+    });
+    labels.setAn225(an225);
+    onAn225Ready?.(an225);
+    return an225;
+  };
 
   const airflow = createAirflow();
   airflow.position.set(ENGINE_X, 0, 0);
@@ -122,22 +162,10 @@ export async function createExperience(canvas) {
   });
   const airflows = [airflow, ...airflowOthers];
 
-  // the An-225's other five engines breathe on the same clock, too.
-  // Their wakes are NEVER clipped: the lesson's cutaway plane (z <= -0.01 in
-  // Aircraft mode) would erase the two near-side engines' streams entirely
-  // and half of the hero's, so they looked dead while the far side ran.
-  const airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z) => {
-    const m = createAirflow({ clipped: false });
-    m.position.set(ENGINE_X, 0, z);
-    m.userData.noPick = true;
-    m.layers.set(LAYER.OVERLAY);
-    rig.add(m);
-    return m;
-  });
-
   const ground = createGround(env);
   scene.add(ground.group);
 
+  await progress(68, 'Pista y aire…');
   const effects = createEffects(engine);
   const fanBlur = createFanBlur(engine);
   const figure = createScaleFigure();
@@ -146,6 +174,7 @@ export async function createExperience(canvas) {
   engine.root.add(tracer.group);
   const labels = createLabels(engine, aircraft, an225);
 
+  await progress(82, 'Escena…');
   const post = createPost(renderer, scene, camera);
   post.bindHaze(effects.haze.material);
 
@@ -177,6 +206,13 @@ export async function createExperience(canvas) {
   }
   ready = true;
   calibrate();
+
+  // v12: build the An-225 in the background once the browser is idle (the
+  // first paint is already up by then), so it is ready before the user
+  // usually reaches it — without making the first paint wait for it.
+  // requestIdleCallback falls back to a plain timeout where it is missing.
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => ensureAn225(), { timeout: 4000 });
+  else setTimeout(ensureAn225, 1200);
 
   let animTime = 0; // advances only while the scene is "playing": spin and glow freeze on pause
   let flowTime = 0; // the airflow's own clock, so the throttle can speed it up without a jump
@@ -275,9 +311,12 @@ export async function createExperience(canvas) {
     cutPlane.constant = v.cutConst;
     engine.update(adt, v, 1 - Math.exp(-dt * 12));
     aircraft.setExplode(v.explode);
-    an225.setExplode(v.explode);
     // one aircraft at a time: the story and the films always fly the quadjet
     const isAn225 = v.aircraftModel === 'an225';
+    // v12: the Mriya is built on first selection if the background build
+    // has not run yet, so switching to it always works (one short hitch).
+    if (isAn225 && !an225) ensureAn225();
+    if (an225) an225.setExplode(v.explode);
     // v11: the hero engine IS the An-225's near inboard engine, so while the
     // Mriya is on screen it shrinks to the same 3.06 m nacelle as the other
     // five shells (and its wake loses the cutaway plane, like theirs).
@@ -291,9 +330,9 @@ export async function createExperience(canvas) {
       airflow.material.needsUpdate = true; // the program has to be rebuilt without the clip
     }
     aircraft.group.visible = v.aircraft && !isAn225;
-    an225.group.visible = v.aircraft && isAn225;
+    if (an225) an225.group.visible = v.aircraft && isAn225;
     aircraft.update(v, animTime);
-    an225.update(v, dt);
+    if (an225) an225.update(v, dt);
     aircraft.gear.setBrakeGlow(brakeGain * (v.brakes ?? 0));
     setPitch(v.pitch ?? 0);
     ground.update(v.ground);
@@ -307,8 +346,11 @@ export async function createExperience(canvas) {
       env.setShadow(wantShadow);
     }
     // Realista: the whole 84 m aircraft gets a 4K shadow map, so the wing's
-    // shadow on the fuselage and the gear's shadow on the apron stay crisp
-    env.setShadowSize(realistic && isAn225 && v.wide ? 4096 : 2048);
+    // shadow on the fuselage and the gear's shadow on the apron stay crisp.
+    // v12: 4K only in the An-225 OVERVIEW (the widest framing); the other
+    // aircraft views (engines, wing, cabin, cockpit) use 2048 — the 4K map
+    // is the single most expensive thing the renderer allocates per frame.
+    env.setShadowSize(realistic && isAn225 && v.wide && v.acView === 'overview' ? 4096 : 2048);
     const far = v.ground ? FAR.ground : FAR.sky;
     if (camera.far !== far) {
       camera.far = far;
@@ -316,7 +358,7 @@ export async function createExperience(canvas) {
     }
     const omega = v.spin * 1.35 * v.lpRate; // LP spool rad/s, as in engine.update
     aircraft.spin(adt * omega);
-    an225.spin(adt * omega);
+    if (an225) an225.spin(adt * omega);
     fanBlur.update(v.playing ? omega : 0);
 
     // every engine breathes on the same clock: the hero's stream plus one per nacelle.
@@ -336,7 +378,7 @@ export async function createExperience(canvas) {
     // the An-225's five shells: same clock, same throttle, same reversers.
     // Their wakes run denser: six big fans move a lot more air than four.
     for (const m of airflowsAn225) {
-      m.visible = an225.group.visible;
+      m.visible = an225?.group.visible ?? false;
       const u = m.material.uniforms;
       u.uTime.value = flowTime;
       u.uStrength.value = v.flow;
@@ -393,7 +435,10 @@ export async function createExperience(canvas) {
   }
 
   return {
-    renderer, scene, camera, rig, engine, aircraft, an225, airflowsAn225, ground, airflow, airflows, figure, tracer, labels, env, post,
+    renderer, scene, camera, rig, engine, aircraft, ground, airflow, airflows, figure, tracer, labels, env, post,
+    get an225() { return an225; }, // v12: null until the background build runs (or first selection)
+    get airflowsAn225() { return airflowsAn225; },
+    ensureAn225,
     resize,
     apply,
     setFov,

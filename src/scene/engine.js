@@ -670,9 +670,7 @@ export function buildNacelleShell({ plain = false } = {}) {
   });
   rotor.add(new THREE.Mesh(ringOf(blade, evenAngles(18), 0.98), own(M.fanBlade)));
   const spin = latheX([[0.12, 0.0], [0.2, 0.1], [0.38, 0.22], [0.68, 0.34], [0.95, 0.4], [1.3, 0.42], [1.35, 0.4], [1.35, 0.0]], 48);
-  const spinner = plain
-    ? new THREE.MeshPhysicalMaterial({ color: '#f2f3f4', roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.08 })
-    : own(M.spinner);
+  const spinner = own(M.spinner); // v12: the five shells wear the same dark graphite spinner as the hero (was plain white) — all six intakes identical, and the dark hub reads against the light fan
   rotor.add(new THREE.Mesh(cylUV(spin, 0.12, 1.35), spinner));
   g.add(rotor);
   g.add(new THREE.Mesh(latheX(wallProfile(CORE_COWL, CORE_COWL.map(([x, r]) => [x, r - 0.04])), 64), own(M.coreCowl)));

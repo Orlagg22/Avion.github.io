@@ -34,7 +34,23 @@ const v3 = (a) => new THREE.Vector3(...a);
 
 // ───────────── scene ─────────────
 const canvas = $('stage');
-const xp = await createExperience(canvas);
+// v12: real loading progress — the bar in #loading fills as the scene builds
+const setLoadProgress = (pct, label) => {
+  const fill = $('load-fill');
+  const text = $('load-text');
+  const pc = $('load-pct');
+  if (fill) fill.style.width = `${Math.round(pct)}%`;
+  if (text && label) text.textContent = label;
+  if (pc) pc.textContent = `${Math.round(pct)} %`;
+};
+// v12: the An-225 is built in the background (or on first selection); when
+// it lands, its hotspots join the Aircraft panel (planePanel is created
+// below, so the callback guards for it not existing yet).
+let planePanel = null;
+const xp = await createExperience(canvas, {
+  onAn225Ready: (a) => planePanel?.setAn225(a),
+  onProgress: setLoadProgress,
+});
 const { camera, engine } = xp;
 const view = blankView(); // what the scene should look like this frame
 
@@ -95,7 +111,7 @@ function setAircraft(id) {
 const AN225_TOUR = [
   { label: 'Nariz y puerta de carga', view: 'cabin', pos: [-58, 7, 10], target: [-38, 5, -13.5], fov: 34, door: true },
   { label: 'Cabina de vuelo', view: 'cockpit', pos: [-35.5, 7.15, -13.5], target: [-44, 7, -13.5], fov: 42 },
-  { label: 'Los seis motores D-18T', view: 'engines', pos: [-52, 7, 58], target: [-6, 1, -13], fov: 40 },
+  { label: 'Los seis motores D-18T', view: 'engines', pos: [-60, 36, 30], target: [-12, 2, -13], fov: 40 },
   { label: 'Ala alta de 88.4 m', view: 'wing', pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
   { label: 'Doble deriva', view: 'overview', pos: [62, 12, 34], target: [38, 11, -13.5], fov: 34 },
   { label: 'Tren de 32 ruedas', view: 'wing', pos: [16, 1.2, 14], target: [7, -1, -9.5], fov: 40 },
@@ -511,7 +527,7 @@ const play = createPlay({
 });
 
 // ───────────── Aircraft ─────────────
-const planePanel = createPlane({
+planePanel = createPlane({
   state: plane,
   aircraft: xp.aircraft,
   an225: xp.an225,
@@ -1295,6 +1311,7 @@ requestAnimationFrame(frame);
 requestAnimationFrame(() => {
   const loading = $('loading');
   if (!loading) return;
+  setLoadProgress(100, 'Listo');
   loading.classList.add('done');
   setTimeout(() => loading.remove(), 900);
 });

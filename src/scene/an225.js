@@ -40,7 +40,11 @@ const FUSE_KEYS = [
   // a +28: el tubo termina en x=+37 y la longitud total (84 m) la dan
   // las derivas, como en el avion real. Radios del GLB reescalados a
   // los 7.0 m de diametro del tubo.
-  [-42, 0], [-40.5, 0.9], [-39, 1.35], [-37.5, 1.7], [-36.4, 1.88], [-34, 3.2], [-32.3, 3.49], [-30, 3.5],
+  // v12: morro más romo y redondeado, como el modelo de Sketchfab
+  // (KOG_THORNS) y la foto del UR-82060: el radio crece más deprisa en
+  // los primeros metros (1.95 a 4.5 m del morro, 2.25 a 5.6 m) en vez de
+  // afinar despacio hasta 1.88. La punta y la bisagra del visor no cambian.
+  [-42, 0], [-40.5, 0.9], [-39, 1.35], [-37.5, 1.95], [-36.4, 2.25], [-35, 2.85], [-34, 3.2], [-32.3, 3.49], [-30, 3.5],
   [14, 3.5], [17, 3.36], [21, 2.91], [25, 2.28], [29, 1.64], [33, 1.19], [37, 0],
 ];
 const FUSE = new THREE.CatmullRomCurve3(FUSE_KEYS.map(([x, r]) => new THREE.Vector3(x, r, 0)), false, 'centripetal')
@@ -369,7 +373,9 @@ function fuselageSkinTexture() {
     g.fillText('JET A-1', 0, 0);
     g.restore();
   });
-  const rough = canvasTex(1024, 512, (g, w, h) => {
+  // v12: la rugosidad es ruido de baja frecuencia — a mitad de resolución
+  // (512×256) no se nota y la textura pesa la cuarta parte
+  const rough = canvasTex(512, 256, (g, w, h) => {
     g.fillStyle = 'rgb(100,100,100)';
     g.fillRect(0, 0, w, h);
     const y0 = h / 2;
@@ -441,7 +447,8 @@ function wingSkinTexture() {
     g.font = '700 30px Inter, Arial, sans-serif';
     g.fillText('JET A-1', 300, 955);
   });
-  const rough = canvasTex(512, 512, (g, w, h) => {
+  // v12: rugosidad a mitad de resolución (256×256), como la del fuselaje
+  const rough = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = 'rgb(125,125,125)';
     g.fillRect(0, 0, w, h);
     for (let r = 0; r < 12; r++) {
@@ -518,10 +525,10 @@ function apronTexture() {
       blob(cxFor(3.4), cyFor(lz), 34, 0.4);
       blob(cxFor(3.4) + 14, cyFor(lz) + 8, 20, 0.3);
     }
-    // tyre scuffs on the gear tracks (main ±4.2 m, nose 0, x 1..14 m / -37..-35 m)
+    // tyre scuffs on the gear tracks (main ±4.2 m, nose 0, x 1..14 m / -35..-31 m, v12: el tren de morro va en -34/-32)
     g.fillStyle = 'rgba(18,18,20,0.22)';
     for (const lz of [4.2, -4.2]) g.fillRect(cxFor(1), cyFor(lz) - 5, cxFor(14) - cxFor(1), 10);
-    g.fillRect(cxFor(-37), cyFor(0) - 5, cxFor(-35) - cxFor(-37), 10);
+    g.fillRect(cxFor(-35), cyFor(0) - 5, cxFor(-31) - cxFor(-35), 10);
     // yellow taxi lead-in line along the centreline
     g.strokeStyle = 'rgba(240,200,40,0.75)';
     g.lineWidth = 5;
@@ -649,7 +656,10 @@ export function createAn225() {
 
   // ── fuselage: main tube from the nose hinge back to the rear door hinge;
   // the nose visor (front) and the tail cone (rear door) are separate ──
-  const mainProfile = FUSE.filter(([x]) => x >= -33 && x <= 34).map(([x, r]) => [x, r]);
+  // v12: the end rings are pinned to exactly -33 and +34 — the sampled
+  // spline points near the ends drifted (33.58) when the nose keys changed,
+  // and the tube came up short of the hinges it is meant to meet
+  const mainProfile = [[-33, fuseR(-33)], ...FUSE.filter(([x]) => x > -33 && x < 34).map(([x, r]) => [x, r]), [34, fuseR(34)]];
   const inner = mainProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
   const tube = new THREE.Mesh(latheX(wallProfile(mainProfile, inner), 128), skinMat);
   tube.name = 'an225-fuselage';
@@ -1089,17 +1099,30 @@ export function createAn225() {
   // ── cargo hold interior, seen when the visor opens ──
   const hold = new THREE.Group();
   hold.name = 'an225-hold';
+  // v12: the tube follows the fuselage's INNER profile instead of being a
+  // straight r=3.2 cylinder. The old tube stuck out past the tapered nose
+  // visor (r≈0.3 at x=-41.5): from a head-on camera you looked straight
+  // into its open front end — a giant dark disc with the white visor tip
+  // in the middle and the hold ribs as black bars. Now the tube is always
+  // just inside the visor/fuselage skin (0.2 m in, so no z-fighting with
+  // the visor's inner wall), so the nose reads as solid white from the
+  // front, and the hold interior is only visible when the visor opens.
+  const holdProfile = [];
+  for (let x = -41.5; x <= -16; x += 1) holdProfile.push([x, Math.max(0.06, fuseR(x) - 0.2)]);
   const holdTube = new THREE.Mesh(
-    latheX([[-41.5, 3.2], [-16, 3.2]], 48),
+    latheX(holdProfile, 48),
     new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.9, side: THREE.BackSide })
   );
   holdTube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
   // tread-plate floor (the texture repeats along the hold)
+  // v12: the floor starts at the visor hinge (x=-33), not at x=-36 — its
+  // front end used to poke out through the visor's belly (the visor is only
+  // r≈1.9 there, its belly at y≈2.1, the floor at y≈1.8)
   const floorTex = holdFloorTexture();
   floorTex.repeat.set(6, 1);
   const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, bumpMap: floorTex, bumpScale: 0.01, roughness: 0.85, metalness: 0.15 });
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.18, 4.2), floorMat);
-  floor.position.set(-26, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(17, 0.18, 4.2), floorMat);
+  floor.position.set(-24.5, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
   hold.add(holdTube, floor);
   const ribMat = mat('#2c3138', 0.8, 0.1);
   // the aft floor continues to the rear door, so the back of the hold is a
@@ -1124,7 +1147,11 @@ export function createAn225() {
     hold.add(beam);
   }
   // frames (ribs) along the walls and roof, every ~2 m
-  for (let x = -40; x <= -18; x += 2) {
+  // v12: they start at x=-32 (behind the visor hinge), not x=-40 — the
+  // forward ribs used to stand OUTSIDE the tapered visor (r≈1.4–1.9 there,
+  // the ribs at 2.6 m from the axis) and showed from the front as the
+  // black vertical bars across the nose
+  for (let x = -32; x <= -18; x += 2) {
     for (const side of [1, -1]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
       post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
@@ -1135,12 +1162,13 @@ export function createAn225() {
     hold.add(beam);
   }
   // blue cargo rails and tie-down anchors on the floor
+  // v12: rails and anchors start at the visor hinge (x=-33), like the floor
   const railMat = mat('#2456a8', 0.5, 0.2);
   for (const side of [1, -1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(20, 0.07, 0.28), railMat);
-    rail.position.set(-26, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(17, 0.07, 0.28), railMat);
+    rail.position.set(-24.5, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6);
     hold.add(rail);
-    for (let x = -35; x <= -17; x += 3) {
+    for (let x = -32; x <= -17; x += 3) {
       const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), dark);
       anchor.position.set(x, AN225_FUSE_Y - 2.06, AN225_FUSE_Z + side * 1.6);
       hold.add(anchor);
@@ -1156,10 +1184,11 @@ export function createAn225() {
     }
   }
   // ceiling light strips + a warm light so the hold is never a black hole
+  // v12: strips start at the visor hinge (x=-33), like the floor
   const stripMat = new THREE.MeshBasicMaterial({ color: '#fff2cf' });
   for (const side of [1, -1]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 0.3), stripMat);
-    strip.position.set(-28.5, AN225_FUSE_Y + 2.6, AN225_FUSE_Z + side * 1.2);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(17, 0.08, 0.3), stripMat);
+    strip.position.set(-24.5, AN225_FUSE_Y + 2.6, AN225_FUSE_Z + side * 1.2);
     hold.add(strip);
   }
   const holdLight = new THREE.PointLight('#ffe9b8', 30, 34, 1.6);
@@ -1171,12 +1200,14 @@ export function createAn225() {
   hold.add(rearHoldLight);
   // overhead crane: fixed rails along the hold, and a bridge that TRAVELS on
   // them (the "Mover la grúa" button slides it from the nose to the tail)
+  // v12: the rails stop at the visor hinge (x=-33) — they used to run to
+  // x=-40, above the visor's crown (r≈1.4 there), poking out of the nose
   const crane = new THREE.Group();
   crane.name = 'an225-crane';
   const craneYellow = mat('#e8b93a', 0.5, 0.2);
   for (const side of [1, -1]) {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(23, 0.12, 0.18), craneYellow);
-    rail.position.set(-28.5, AN225_FUSE_Y + 2.4, AN225_FUSE_Z + side * 2.0);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 0.18), craneYellow);
+    rail.position.set(-25, AN225_FUSE_Y + 2.4, AN225_FUSE_Z + side * 2.0);
     crane.add(rail);
   }
   const craneMoving = new THREE.Group();
@@ -1490,17 +1521,42 @@ export function createAn225() {
       group.add(g);
       slatGroups.push({ g, baseX: le + 0.5 });
     }
-    // flaps: two segments on the trailing edge, sliding aft and down
-    for (const zc of [7.5, 22.5]) {
+    // flaps: v12 — four segments per side, like the real wing and the
+    // Sketchfab model (GLB: 3.3–10.8, 10.8–18, 18–26.5, 26.5–34 m from
+    // the centreline), not two long slabs; each slides aft and down
+    for (const [zc, len] of [[7, 7.2], [14.4, 7.0], [22.25, 8.2], [30.25, 7.2]]) {
       const [, te] = chordAt(zc);
       const g = new THREE.Group();
       g.position.set(te - 2.2, wingYC(zc) - 0.1, AN225_FUSE_Z + sgn * zc);
       g.rotation.x = tilt;
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 14.5), slatMat);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, len), slatMat);
       strip.position.set(1.1, 0, 0);
       g.add(strip);
       group.add(g);
       flapGroups.push({ g, baseX: te - 2.2, baseY: wingYC(zc) - 0.1 });
+      // dark hinge line on the wing top, just ahead of the flap: the
+      // prominent black flap-hinge line of the Sketchfab model
+      const [le] = chordAt(zc);
+      const f = (te - 2.2 - le) / (te - le);
+      const hingeLine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, len), spoilerGapMat);
+      hingeLine.position.set(te - 2.2, wingSurfY(zc, f) + 0.02, AN225_FUSE_Z + sgn * zc);
+      hingeLine.rotation.x = tilt;
+      group.add(hingeLine);
+    }
+    // outboard aileron (GLB: 34–41.8 m): a static strip past the flaps,
+    // with its own hinge line, so the trailing edge reads in three parts
+    {
+      const zc = 38;
+      const [le, te] = chordAt(zc);
+      const f = (te - 2.2 - le) / (te - le);
+      const ail = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.14, 7), slatMat);
+      ail.position.set(te - 1.2, wingYC(zc) - 0.05, AN225_FUSE_Z + sgn * zc);
+      ail.rotation.x = tilt;
+      group.add(ail);
+      const hingeLine = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.03, 7), spoilerGapMat);
+      hingeLine.position.set(te - 2.2, wingSurfY(zc, f) + 0.02, AN225_FUSE_Z + sgn * zc);
+      hingeLine.rotation.x = tilt;
+      group.add(hingeLine);
     }
     // spoilers: four panels on top, hinged at their front edge, lifting up
     for (const zc of [8, 14, 20, 26]) {
@@ -1626,7 +1682,8 @@ export function createAn225() {
     g.stroke();
   });
   /** The reverser's cascade vanes as a striped ring, uncovered when it opens. */
-  const grilleTex = canvasTex(512, 128, (g, w, h) => {
+  // v12: a mitad de resolución (256×64): es una rejilla de rayas, no se nota
+  const grilleTex = canvasTex(256, 64, (g, w, h) => {
     g.fillStyle = '#24272b';
     g.fillRect(0, 0, w, h);
     g.fillStyle = '#9aa0a6';
@@ -1807,22 +1864,26 @@ export function createAn225() {
     0.5, 0.08
   ).rotateX(Math.PI / 2);
   const tailplane = new THREE.Mesh(tailGeo, grey);
-  tailplane.position.set(0, AN225_FUSE_Y + 2.6, AN225_FUSE_Z);
+  // v12: el estabilizador sube a y=7.0 (antes 6.6), como en el GLB, donde
+  // va ~3.6 m por encima del eje del fuselaje
+  tailplane.position.set(0, AN225_FUSE_Y + 3.0, AN225_FUSE_Z);
   group.add(tailplane);
   const elevLine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 30), panelLine);
-  elevLine.position.set(32, AN225_FUSE_Y + 2.95, AN225_FUSE_Z);
+  elevLine.position.set(32, AN225_FUSE_Y + 3.35, AN225_FUSE_Z);
   group.add(elevLine);
   // stabiliser tip lights: green near, red far, like the wingtips
   for (const side of [1, -1]) {
     const tl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), side > 0 ? navGreenMat : navRedMat);
-    tl.position.set(35, AN225_FUSE_Y + 2.75, AN225_FUSE_Z + side * 14.8);
+    tl.position.set(35, AN225_FUSE_Y + 3.15, AN225_FUSE_Z + side * 14.8);
     group.add(tl);
   }
   // v10: deriva del GLB — cuerda 30.2 → 42.0 en la base (antes 34.5 → 41.5),
   // borde de ataque hasta 37.0 en la punta; sigue en las puntas del
   // estabilizador, ahora a ±15.0 del eje (antes ±10.5)
+  // v12: la base baja a y=5.0 (antes 6.6) — en el GLB la deriva se prolonga
+  // ~2.3 m por debajo del estabilizador, no nace sobre él
   const finGeo = extrudeShape(
-    [[30.2, 6.6], [32, 6.6], [37.0, 15.6], [40.5, 15.6], [42.0, 6.6]],
+    [[30.2, 5.0], [32, 5.0], [37.0, 15.6], [40.5, 15.6], [42.0, 5.0]],
     0.3, 0.06
   );
   const logoTex = finLogo();
@@ -1886,11 +1947,12 @@ export function createAn225() {
   const WHEEL_R = 0.655;
   const axleY = GROUND + WHEEL_R;
   // nose gear: two tandem axles, chrome piston, taxi lights on the leg
-  // v10: el morro va en x=-31.5 (GLB: 9.9 m detras del morro), no en -36
-  gear.add(rod([-31.5, 0.8, AN225_FUSE_Z], [-31.5, axleY + 0.6, AN225_FUSE_Z], 0.14, steel));
-  gear.add(rod([-31.5, axleY + 0.75, AN225_FUSE_Z], [-31.5, axleY + 0.05, AN225_FUSE_Z], 0.09, chrome));
-  gear.add(rod([-31.5, axleY + 0.5, AN225_FUSE_Z], [-30.1, 0.6, AN225_FUSE_Z], 0.05, steel)); // drag brace
-  for (const x of [-32.5, -30.5]) {
+  // v12: el morro va en x=-33 (GLB: puertas del tren a -34.4…-31.75 m,
+  // centradas en -33), no en -31.5 — el tren quedaba 1.5 m por detrás
+  gear.add(rod([-33, 0.8, AN225_FUSE_Z], [-33, axleY + 0.6, AN225_FUSE_Z], 0.14, steel));
+  gear.add(rod([-33, axleY + 0.75, AN225_FUSE_Z], [-33, axleY + 0.05, AN225_FUSE_Z], 0.09, chrome));
+  gear.add(rod([-33, axleY + 0.5, AN225_FUSE_Z], [-31.6, 0.6, AN225_FUSE_Z], 0.05, steel)); // drag brace
+  for (const x of [-34, -32]) {
     const a = axle(gearMat, [-0.32, 0.32], 1.06);
     a.position.set(x, axleY, AN225_FUSE_Z);
     addCaps(a, 0.56);
@@ -1902,28 +1964,28 @@ export function createAn225() {
   // around each panel so it reads as a separate door
   for (const side of [1, -1]) {
     const ndf = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.66, 0.04), doorFrame);
-    ndf.position.set(-31.5, axleY + 1.3, AN225_FUSE_Z + side * 0.52);
+    ndf.position.set(-33, axleY + 1.3, AN225_FUSE_Z + side * 0.52);
     ndf.rotation.y = side * 0.15;
     gear.add(ndf);
     const nd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.06), white);
-    nd.position.set(-31.5, axleY + 1.3, AN225_FUSE_Z + side * 0.55);
+    nd.position.set(-33, axleY + 1.3, AN225_FUSE_Z + side * 0.55);
     nd.rotation.y = side * 0.15;
     gear.add(nd);
   }
   const taxiMat = new THREE.MeshBasicMaterial({ color: '#fff6c8' });
   for (const side of [1, -1]) {
     const t = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), taxiMat);
-    t.position.set(-32.2, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
+    t.position.set(-33.7, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
     gear.add(t);
     // halo around each taxi light: they are ON, not just bright dots
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: '#fff6c8', transparent: true, opacity: 0.55, depthWrite: false }));
-    halo.position.set(-32.2, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
+    halo.position.set(-33.7, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
     halo.scale.setScalar(1.1);
     gear.add(halo);
   }
   // the taxi lights throw a real pool of warm light ahead of the nose gear
   const taxiSpot = new THREE.SpotLight('#fff3c4', 40, 55, 0.42, 0.55, 1.4);
-  taxiSpot.position.set(-32.1, axleY + 1.1, AN225_FUSE_Z);
+  taxiSpot.position.set(-33.6, axleY + 1.1, AN225_FUSE_Z);
   taxiSpot.target.position.set(-62, -2.4, AN225_FUSE_Z);
   gear.add(taxiSpot, taxiSpot.target);
   // main gears: one long tandem bogie per side, 7 axles of 2 wheels each
@@ -2107,7 +2169,7 @@ export function createAn225() {
         craneT += (craneWant - craneT) * (1 - Math.exp(-dt * 1.5));
         if (Math.abs(craneWant - craneT) <= 0.0005) craneT = craneWant;
       }
-      craneMoving.position.x = -38 + 20 * craneT;
+      craneMoving.position.x = -32 + 14 * craneT; // v12: forward stop at the visor hinge, not x=-38 (inside the tapered nose)
       // flaps, slats and spoilers: eased HERE, slowly, like the real thing —
       // flaps take ~7 s to travel, slats ~3 s, spoilers snap up in ~1 s
       const fl = v.flaps ?? 0;

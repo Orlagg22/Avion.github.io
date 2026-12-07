@@ -143,7 +143,7 @@ export const LABELS = [
   // In Aircraft mode labelT is null, so `show` is ignored and `when` gates on the view.
   {
     id: 'm-eng', set: 'an225', part: 'an225', at: [-3.2, 0.2, 8.5], off: [-160, -80], title: 'Seis motores D-18T',
-    sub: () => 'Tres bajo cada ala · 23 toneladas de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
+    sub: () => 'Tres bajo cada ala · 23 t de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
   },
   {
     id: 'm-wing', set: 'an225', part: 'an225', at: [2, 9.6, 12], off: [-190, -70], title: 'Ala alta',

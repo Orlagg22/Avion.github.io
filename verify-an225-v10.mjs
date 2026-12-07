@@ -121,7 +121,7 @@ check('wheel Ø 1.31 m', near(wheelD, 1.31, 0.05), `${wheelD.toFixed(2)} m`);
 const noseAxles = axles.filter((a) => Math.abs(a.position.z - AN225_FUSE_Z) < 0.1)
   .map((a) => a.position.x).sort((p, q) => p - q);
 console.log(`  nose axles x: ${noseAxles.map((x) => x.toFixed(1)).join(', ')}`);
-check('nose gear at -32.5 / -30.5', noseAxles.length === 2 && near(noseAxles[0], -32.5, 0.2) && near(noseAxles[1], -30.5, 0.2));
+check('nose gear at -34 / -32 (v12: GLB door position, was -32.5 / -30.5)', noseAxles.length === 2 && near(noseAxles[0], -34, 0.2) && near(noseAxles[1], -32, 0.2));
 const mainAxles = axles.filter((a) => Math.abs(a.position.z - AN225_FUSE_Z) > 0.1)
   .map((a) => a.position.x).sort((p, q) => p - q);
 const uniqMain = [...new Set(mainAxles.map((x) => x.toFixed(2)))].map(Number);

@@ -988,6 +988,11 @@ body:not([data-mode='tour']) #film-end { display: none; }
   font-size: 10.5px;
   line-height: 1.35;
   white-space: nowrap;
+  /* v12: a long sub used to run past the viewport edge and get cut
+     ("…cada un…"). The card can never be wider than this, and the sub
+     wraps instead of running off screen; the label packer re-measures
+     the box every frame, so a wrapped two-line card is placed correctly. */
+  max-width: 320px;
   will-change: transform;
 }
 .label b {
@@ -997,7 +1002,7 @@ body:not([data-mode='tour']) #film-end { display: none; }
   text-transform: uppercase;
   font-size: 10.5px;
 }
-.label small { display: block; font-size: 10.5px; color: var(--ink-dim); }
+.label small { display: block; font-size: 10.5px; color: var(--ink-dim); white-space: normal; }
 .label small em { font-style: normal; font-size: 8.5px; opacity: 0.8; }
 .label.lp b { color: var(--lp); }
 .label.hp b { color: var(--hp); }

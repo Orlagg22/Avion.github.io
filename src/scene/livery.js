@@ -44,7 +44,8 @@ function rng(a) {
 }
 
 /** Soft blotches and flow-wise streaks: the shininess variation of weathered paint. */
-function roughnessCanvas(seed, w = 512, h = 512, stretch = 3) {
+// v12: a mitad de resolución (256×256): es ruido suave, no se nota
+function roughnessCanvas(seed, w = 256, h = 256, stretch = 3) {
   const [c, g] = canvas(w, h);
   const mean = Math.round(255 * LIVERY.roughMean);
   g.fillStyle = `rgb(${mean},${mean},${mean})`;

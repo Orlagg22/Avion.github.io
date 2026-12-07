@@ -10,7 +10,7 @@ export const FAMILIES = [
     items: [
       { key: 'paint', name: 'Gloss white topcoat', use: 'Fuselage, nacelle cowls, pylon, fairings', color: '#e9eae6', roughness: 0.36, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.12, maps: 'Livery colour, panel-line bump, roughness variation' },
       { key: 'wingGrey', name: 'Wing and tailplane grey', use: 'Wing box, flaps, stabilisers, flap-track fairings', color: '#b4b9bf', roughness: 0.5, metalness: 0, maps: 'Panel lines, roughness variation' },
-      { key: 'coreCowl', name: 'Core cowl grey', use: 'Core cowl and inner fixed structure', color: '#8e9399', roughness: 0.48, metalness: 0 },
+      { key: 'coreCowl', name: 'Core cowl grey', use: 'Core cowl and inner fixed structure', color: '#6a6f76', roughness: 0.48, metalness: 0 },
       { key: 'spinner', name: 'Spinner, gloss graphite', use: 'Spinner (white swirl from livery/spinner.svg)', color: '#2b2d32', roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.08, maps: 'Swirl' },
       { key: 'indigo', name: 'Livery indigo', use: 'Tail, aft sweep, cheatline, nacelle band', color: '#232a5c', roughness: 0.36, metalness: 0, texture: true },
       { key: 'accent', name: 'Livery orange', use: 'Pinstripes, tail mark', color: '#f0922c', roughness: 0.36, metalness: 0, texture: true },
@@ -47,8 +47,8 @@ export const FAMILIES = [
     id: 'comp',
     name: 'Composites',
     items: [
-      { key: 'liner', name: 'Acoustic liner', use: 'Inlet throat, perforated face sheet', color: '#777b80', roughness: 0.82, metalness: 0 },
-      { key: 'duct', name: 'Bypass duct panels', use: 'Fan duct lining, fan face', color: '#61666d', roughness: 0.7, metalness: 0 },
+      { key: 'liner', name: 'Acoustic liner', use: 'Inlet throat, perforated face sheet', color: '#3f444a', roughness: 0.82, metalness: 0 },
+      { key: 'duct', name: 'Bypass duct panels', use: 'Fan duct lining, fan face', color: '#2e3237', roughness: 0.7, metalness: 0 },
       { key: 'ogv', name: 'Outlet guide vanes, painted', use: 'OGVs, fuel injectors', color: '#c8cac8', roughness: 0.55, metalness: 0 },
     ],
   },
