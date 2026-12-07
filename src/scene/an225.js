@@ -10,8 +10,9 @@ import { axle } from './gear.js';
 // five nacelle shells below are the other five D-18T turbofans.
 // The An-225 is 84 m long, 88.4 m in span and 18.1 m tall; only one was built.
 // Colours follow photos of the real UR-82060 (Antonov Airlines): white fuselage,
-// a medium-blue cheatline with a thin yellow stripe under it (Ukrainian colours),
-// blue twin fins with a yellow band, white D-18T nacelles with dark intakes.
+// a vivid YELLOW stripe over a strong BLUE cheatline sweeping the whole side,
+// WHITE twin fins with the blue globe logo, white D-18T nacelles with a blue
+// stripe, light-grey wing tops, dark intakes.
 
 export const AN225_FUSE_Y = 4.0;
 export const AN225_FUSE_Z = -13.5;
@@ -23,7 +24,7 @@ export const AN225_ENGINE_Z = [0, 8.5, 17, -27, -35.5, -44];
 export const AN225_ENGINE_X = -3.2;
 
 const FUSE_KEYS = [
-  [-42, 0], [-41.6, 0.9], [-40.5, 1.8], [-38.5, 2.6], [-35, 3.05], [-30, 3.2],
+  [-42, 0], [-41.7, 1.25], [-40.8, 2.05], [-39.3, 2.65], [-37.5, 3.0], [-35, 3.1], [-30, 3.2],
   [28, 3.2], [34, 3.0], [38.5, 2.3], [41, 1.2], [42, 0],
 ];
 const FUSE = new THREE.CatmullRomCurve3(FUSE_KEYS.map(([x, r]) => new THREE.Vector3(x, r, 0)), false, 'centripetal')
@@ -66,7 +67,7 @@ function liveryText(lines) {
   // lines: [[text, px, weight, spacing], ...]
   return canvasTex(2048, 512, (g) => {
     g.clearRect(0, 0, 2048, 512);
-    g.fillStyle = '#2a4d8f';
+    g.fillStyle = '#1f4fa3';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     let y = 110;
@@ -82,24 +83,25 @@ function liveryText(lines) {
 function noseText() {
   return canvasTex(1024, 256, (g) => {
     g.clearRect(0, 0, 1024, 256);
-    g.fillStyle = '#2a4d8f';
+    g.fillStyle = '#1f4fa3';
     g.font = '700 150px Inter, Arial, sans-serif';
     g.textAlign = 'left';
     g.textBaseline = 'middle';
     g.fillText('МРІЯ', 20, 135);
     // the flag, right of the name
-    g.fillStyle = '#2f6fd0';
+    g.fillStyle = '#1f4fa3';
     g.fillRect(700, 55, 260, 70);
-    g.fillStyle = '#f6c945';
+    g.fillStyle = '#ffd21f';
     g.fillRect(700, 125, 260, 70);
   });
 }
 
-/** Antonov Airlines globe logo for the outer face of each fin. */
+/** Antonov Airlines globe logo for the outer face of each fin.
+ * The fins are WHITE in the photo, so the globe and the text are Antonov blue. */
 function finLogo() {
   return canvasTex(512, 640, (g) => {
     g.clearRect(0, 0, 512, 640);
-    g.strokeStyle = '#ffffff';
+    g.strokeStyle = '#1f4fa3';
     g.lineWidth = 9;
     g.beginPath();
     g.arc(256, 210, 150, 0, Math.PI * 2);
@@ -117,12 +119,12 @@ function finLogo() {
     g.lineTo(406, 210);
     g.stroke();
     // stylised "A" rising out of the globe
-    g.fillStyle = '#f6c945';
+    g.fillStyle = '#ffd21f';
     g.font = '700 120px Inter, Arial, sans-serif';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillText('A', 256, 210);
-    g.fillStyle = '#ffffff';
+    g.fillStyle = '#1f4fa3';
     g.font = '700 62px Inter, Arial, sans-serif';
     g.fillText('ANTONOV', 256, 452);
     g.font = '500 40px Inter, Arial, sans-serif';
@@ -266,9 +268,9 @@ export function createAn225() {
   const group = new THREE.Group();
 
   const white = mat('#e9ebec', 0.42, 0.05); // sober white, like the real Mriya
-  const blue = mat('#2a4d8f', 0.4, 0.08); // medium Antonov blue: tail, cheatline, fins
-  const yellow = mat('#f6c945', 0.45, 0.05); // Ukrainian yellow: fin band, cheatline stripe
-  const grey = mat('#b9bec4', 0.55, 0.05); // wing and tailplane
+  const blue = mat('#1f4fa3', 0.4, 0.08); // strong Antonov blue: cheatline, fin logo
+  const yellow = mat('#ffd21f', 0.45, 0.05); // strong Ukrainian yellow: stripe over the blue
+  const grey = mat('#e6e9ec', 0.5, 0.05); // wing and tailplane: near-white, like the photo
   const dark = mat('#20242a', 0.6, 0.2); // windows, hold interior
   const steel = mat('#b4b8be', 0.34, 1);
   const chrome = mat('#e2e4e8', 0.12, 1);
@@ -302,18 +304,56 @@ export function createAn225() {
     group.add(seam);
   }
 
-  // blue cheatline with a thin yellow stripe under it, along each side
-  for (const side of [1, -1]) {
-    const surf = (dy) => Math.sqrt(3.2 ** 2 - dy ** 2) + 0.03;
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(58, 0.5, 0.06), blue);
-    stripe.position.set(-2, AN225_FUSE_Y + 1.15, AN225_FUSE_Z + side * surf(1.15));
-    stripe.rotation.x = side > 0 ? -0.36 : 0.36;
-    group.add(stripe);
-    const band = new THREE.Mesh(new THREE.BoxGeometry(58, 0.16, 0.06), yellow);
-    band.position.set(-2, AN225_FUSE_Y + 0.78, AN225_FUSE_Z + side * surf(0.78));
-    band.rotation.x = side > 0 ? -0.24 : 0.24;
-    group.add(band);
+  // ── cheatline as GEOMETRY, hugging the fuselage skin ───────────────────────
+  // v6 drew it as flat boxes: they sat ~0.03 off a curved surface, only 0.5 m
+  // tall, blue ABOVE yellow (backwards vs the photo) and never followed the
+  // fuselage curve, so from any angle they read as a smudge or vanished.
+  // These ribbons follow the fuselage profile at every station, yellow OVER
+  // blue, and sweep up over the nose and down toward the tail, like the photo.
+  const CHEAT_Y = [
+    [-41, 1.15], [-38, 1.05], [-33, 0.85], [-20, 0.6], [0, 0.55], [15, 0.5],
+    [25, 0.15], [32, -0.35], [38, -0.9], [40.5, -1.15],
+  ];
+  const cheatY = (x) => sampleCurve(CHEAT_Y, x);
+  const cheatYellow = mat('#ffd21f', 0.4, 0.05, { side: THREE.DoubleSide });
+  const cheatBlue = mat('#1f4fa3', 0.4, 0.05, { side: THREE.DoubleSide });
+  /** A band on both fuselage sides, from x0 to x1, between the two height curves
+   * (given as offsets from the cheatline centre). `toLocal` maps world coords
+   * into the parent's frame (identity for the main fuselage, hinge-relative
+   * for the nose visor, which carries its own piece of the stripe). */
+  function cheatlineRibbon(parent, toLocal, x0, x1, topOff, botOff, material) {
+    const positions = [];
+    const indices = [];
+    const stations = [];
+    for (let x = x0; x <= x1 + 0.001; x += 1.5) stations.push(Math.min(x, x1));
+    for (const side of [1, -1]) {
+      const base = positions.length / 3;
+      for (const x of stations) {
+        const r = Math.max(0.4, fuseR(x));
+        const yt = Math.min(cheatY(x) + topOff, r * 0.92);
+        const yb = Math.max(cheatY(x) + botOff, -r * 0.92);
+        const zt = Math.sqrt(Math.max(0.05, r * r - yt * yt)) + 0.08;
+        const zb = Math.sqrt(Math.max(0.05, r * r - yb * yb)) + 0.08;
+        positions.push(...toLocal([x, AN225_FUSE_Y + yt, AN225_FUSE_Z + side * zt]));
+        positions.push(...toLocal([x, AN225_FUSE_Y + yb, AN225_FUSE_Z + side * zb]));
+      }
+      for (let i = 0; i < stations.length - 1; i++) {
+        const a = base + i * 2, b = a + 1, c = a + 2, d = a + 3;
+        indices.push(a, b, c, b, d, c);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, material);
+    parent.add(mesh);
+    return mesh;
   }
+  const id3 = (p) => p;
+  // main fuselage: yellow stripe on top, blue band below it, nose hinge → tail tip
+  cheatlineRibbon(group, id3, -33, 40.5, 0.22, -0.22, cheatYellow);
+  cheatlineRibbon(group, id3, -33, 40.5, -0.22, -1.12, cheatBlue);
   // pale-grey belly panel
   const belly = new THREE.Mesh(new THREE.BoxGeometry(58, 0.06, 1.3), mat('#c9ced4', 0.6, 0.05));
   belly.position.set(-1, AN225_FUSE_Y - 3.16, AN225_FUSE_Z);
@@ -336,9 +376,9 @@ export function createAn225() {
     ['ANTONOV 225', 150, 700],
     ['INTERNATIONAL CARGO TRANSPORTER', 58, 600],
   ]);
-  for (const side of [1, -1]) sideDecal(titlesTex, 11, 2.0, -24, AN225_FUSE_Y + 1.0, side);
+  for (const side of [1, -1]) sideDecal(titlesTex, 10, 1.7, -24, AN225_FUSE_Y + 1.3, side);
   const noseTex = noseText();
-  for (const side of [1, -1]) sideDecal(noseTex, 2.6, 0.65, -40.2, AN225_FUSE_Y + 1.0, side);
+  for (const side of [1, -1]) sideDecal(noseTex, 2.4, 0.6, -39.3, AN225_FUSE_Y + 1.55, side);
   const regTex = liveryText([['UR-82060', 170, 700]]);
   for (const side of [1, -1]) sideDecal(regTex, 3.6, 0.9, 36, AN225_FUSE_Y + 1.2, side);
 
@@ -398,7 +438,7 @@ export function createAn225() {
   // so the flight deck inside can be seen from outside ──
   const humpLower = new THREE.Mesh(
     new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 1.23, Math.PI - 1.23), white);
-  humpLower.scale.set(5.2, 1.5, 2.7);
+  humpLower.scale.set(5.6, 1.65, 2.85);
   humpLower.position.set(-36.5, AN225_FUSE_Y + 2.4, AN225_FUSE_Z);
   group.add(humpLower);
   const humpUpper = new THREE.Mesh(
@@ -410,7 +450,7 @@ export function createAn225() {
   // the hump's top cap, so the flight deck shows through from outside
   const glassWedge = new THREE.Mesh(
     new THREE.SphereGeometry(1, 48, 16, -0.42, 0.84, 0, 1.23), glassMat);
-  glassWedge.scale.set(5.22, 1.52, 2.72);
+  glassWedge.scale.set(5.62, 1.67, 2.87);
   glassWedge.position.copy(humpLower.position);
   group.add(glassWedge);
   // dark frames over the glass, suggesting the separate panes
@@ -662,7 +702,11 @@ export function createAn225() {
   const doorMesh = new THREE.Mesh(doorGeo, doorMat);
   doorMesh.position.set(33, -2.9, 0); // geometry is in world coords; re-centre on the hinge
   hinge.add(doorMesh);
-  // the door carries its own blue cheatline + "МРІЯ" is on the fuselage sides, not the door
+  // the visor carries its own piece of the cheatline, so the stripe runs
+  // unbroken over the nose and lifts with the door when it opens
+  const hingeLocal = (p) => [p[0] + 33, p[1] - (AN225_FUSE_Y + 2.9), p[2] - AN225_FUSE_Z];
+  cheatlineRibbon(hinge, hingeLocal, -41, -33, 0.22, -0.22, cheatYellow);
+  cheatlineRibbon(hinge, hingeLocal, -41, -33, -0.22, -1.12, cheatBlue);
   group.add(hinge);
 
   // ── high wing: inner panels with slight dihedral, outer panels with anhedral ──
@@ -711,6 +755,16 @@ export function createAn225() {
     wingStrip(chordAt(15)[1] - 0.7, wingY(15) - 0.28, AN225_FUSE_Z + sgn * 15, 1.7, 0.18, 0.2, dark);
     for (const zc of [8, 14, 20, 26]) {
       wingStrip(3, wingY(zc) + 0.03, AN225_FUSE_Z + sgn * zc, 1.2, 0.05, 2.2, dark, tiltAt(zc));
+    }
+    // panel lines on the wing top, so it reads as a wing and not a flat slab
+    for (const xs of [-3.5, 2.5]) {
+      for (const zc of [7.5, 22.5, 37]) {
+        wingStrip(xs, wingY(zc) + 0.05, AN225_FUSE_Z + sgn * zc, 0.05, 0.03, 14.5, panelLine, tiltAt(zc));
+      }
+    }
+    for (const zc of [14, 28]) {
+      const [le, te] = chordAt(zc);
+      wingStrip((le + te) / 2, wingY(zc) + 0.05, AN225_FUSE_Z + sgn * zc, te - le, 0.03, 0.06, panelLine, tiltAt(zc));
     }
     for (const zc of [10, 20, 28]) {
       const fair = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), grey);
@@ -775,8 +829,16 @@ export function createAn225() {
       pylon.material = heroPylonMat;
       continue; // the hero engine hangs here
     }
-    const shell = buildNacelleShell();
+    // v7: plain white nacelles (the quadjet's indigo/red livery used to bleed
+    // onto these shells) with the An-225's own blue band and yellow stripe
+    const shell = buildNacelleShell({ plain: true });
     shell.position.set(AN225_ENGINE_X, 0, z);
+    const bandB = new THREE.Mesh(new THREE.CylinderGeometry(1.69, 1.69, 0.55, 48, 1, true).rotateZ(Math.PI / 2), blue);
+    bandB.position.set(2.3, 0, 0);
+    shell.add(bandB);
+    const bandY = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.14, 48, 1, true).rotateZ(Math.PI / 2), yellow);
+    bandY.position.set(2.68, 0, 0);
+    shell.add(bandY);
     // spinner tip cone + a dark intake ring, so the fan face reads from the front
     const tip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.5, 16).rotateZ(Math.PI / 2), chrome);
     tip.position.set(-0.15, 0, 0);
@@ -805,7 +867,8 @@ export function createAn225() {
   );
   const logoTex = finLogo();
   for (const side of [1, -1]) {
-    const fin = new THREE.Mesh(finGeo, blue);
+    // fins are WHITE in the photo, with the blue logo and a yellow band
+    const fin = new THREE.Mesh(finGeo, white);
     fin.position.set(0, 0, AN225_FUSE_Z + side * 10.5 - 0.15);
     group.add(fin);
     // thin yellow band near the top of each fin

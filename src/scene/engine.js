@@ -622,8 +622,10 @@ export function buildEngine() {
   return api;
 }
 
-/** Nacelle-only copy for the neighbouring engine on the wing: unclipped, with its own fan. */
-export function buildNacelleShell() {
+/** Nacelle-only copy for the neighbouring engine on the wing: unclipped, with its own fan.
+ * `{ plain: true }` (An-225 shells) builds a clean white nacelle with a light
+ * spinner instead of the quadjet's indigo/red livery texture. */
+export function buildNacelleShell({ plain = false } = {}) {
   const g = new THREE.Group();
   const own = (m) => {
     const c = m.clone();
@@ -633,7 +635,9 @@ export function buildNacelleShell() {
   // the cowl in two pieces, split where the thrust reverser's sleeve slides back
   const rOut = sampleCurve(NAC_OUTER, SLEEVE_X);
   const rIn = sampleCurve(NAC_INNER, SLEEVE_X);
-  const cowl = own(M.cowl);
+  const cowl = plain
+    ? new THREE.MeshPhysicalMaterial({ color: '#e9ebec', roughness: 0.36, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.12 })
+    : own(M.cowl);
   const outer = [[0.02, 1.5], [0.1, 1.57], [0.35, 1.63], [0.9, 1.67], [1.5, 1.685], [1.9, 1.68], [3.0, 1.64], [SLEEVE_X, rOut]];
   const inner = [[0.03, 1.455], [0.15, 1.425], [0.6, 1.415], [1.5, 1.43], [1.9, 1.5], [3.0, 1.52], [SLEEVE_X, rIn]];
   g.add(new THREE.Mesh(cylUV(latheX(wallProfile(outer, inner), 96), ...NAC_UV), cowl));
@@ -666,7 +670,10 @@ export function buildNacelleShell() {
   });
   rotor.add(new THREE.Mesh(ringOf(blade, evenAngles(18), 0.98), own(M.fanBlade)));
   const spin = latheX([[0.12, 0.0], [0.2, 0.1], [0.38, 0.22], [0.68, 0.34], [0.95, 0.4], [1.3, 0.42], [1.35, 0.4], [1.35, 0.0]], 48);
-  rotor.add(new THREE.Mesh(cylUV(spin, 0.12, 1.35), own(M.spinner)));
+  const spinner = plain
+    ? new THREE.MeshPhysicalMaterial({ color: '#f2f3f4', roughness: 0.3, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.08 })
+    : own(M.spinner);
+  rotor.add(new THREE.Mesh(cylUV(spin, 0.12, 1.35), spinner));
   g.add(rotor);
   g.add(new THREE.Mesh(latheX(wallProfile(CORE_COWL, CORE_COWL.map(([x, r]) => [x, r - 0.04])), 64), own(M.coreCowl)));
   g.add(new THREE.Mesh(latheX(wallProfile([[6.5, 0.67], [6.8, 0.6], [7.08, 0.5]], [[6.5, 0.625], [6.8, 0.555], [7.08, 0.465]]), 64), own(M.nozzle)));

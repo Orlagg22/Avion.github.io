@@ -144,12 +144,15 @@ export const AIRCRAFT_VIEWS = {
 // `cabin` looks at the nose visor and the cargo hold instead of the passenger cabin.
 // `cockpit` sits inside the flight deck hump, looking forward through the windshield.
 export const AN225_VIEWS = {
-  overview: { pos: [-64, 19, 62], target: [2, 3, -13], fov: 40 },
-  wing: { pos: [-26, 4, 42], target: [3, 2, -10], fov: 40 },
+  // v7: lateral three-quarter from front-left, slightly from BELOW, like the
+  // Leipzig photo — the whole plane in frame, stripe side, engines and gear
+  // visible. The old overview was nearly top-down and the wing hid the fuselage.
+  overview: { pos: [-66, 3, 46], target: [0, 4.5, -13.5], fov: 38 },
+  wing: { pos: [-32, 6, 50], target: [0, 3, -10], fov: 42 },
   cabin: { pos: [-60, 8, 8], target: [-37, 4.5, -13], fov: 38 },
   cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
   // all six engines in one frame, from the front and the near side
-  engines: { pos: [-26, 5, 14], target: [-2, 1, -13], fov: 50 },
+  engines: { pos: [-40, 5, 44], target: [-6, 1, -13], fov: 48 }, // v7: pulled back, all six engines + nose clear of the panel
 };
 
 // Markers on the whole-aircraft view. `at` is in aircraft coordinates.

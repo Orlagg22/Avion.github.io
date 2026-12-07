@@ -1154,6 +1154,7 @@ function tick(dt) {
   cameraFrame(dt);
   picker.update();
   planePanel.updateHotspots(mode === 'aircraft' && plane.view === 'overview' && !fly && !cardOpen());
+  view.pillRects = planePanel.pillRects; // labels.js keeps its boxes clear of the pills
 
   xp.apply(view, dt);
   if (!(mode === 'story' && story.covered)) xp.render(); // nothing to draw behind a solid page

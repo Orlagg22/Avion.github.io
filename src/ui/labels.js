@@ -13,6 +13,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
  *   v.labelT    tour time, used for each label's `show` window; null = show every label
  *   v.inside    false while the core is closed up: labels marked `inner` stay hidden
  *   v.safe      { left, right, top, bottom } px kept clear for panels
+ *   v.pillRects { x, y, w, h }[] hotspot pills on screen: label boxes must not cover them
  *   plus whatever the labels' own `sub` / `when` functions read (hpcT, jet, reverse, …)
  */
 export function createLabels(engine, aircraft, an225) {
@@ -97,12 +98,11 @@ export function createLabels(engine, aircraft, an225) {
       if (html !== it.html) {
         it.el.innerHTML = html;
         it.html = html;
-        it.w = it.el.offsetWidth;
-        it.h = it.el.offsetHeight;
-      } else if (!it.w) {
-        it.w = it.el.offsetWidth;
-        it.h = it.el.offsetHeight;
       }
+      // measure every frame: a box measured once (before fonts load, or while
+      // hidden) can keep a wrong size forever and drift off screen
+      it.w = it.el.offsetWidth;
+      it.h = it.el.offsetHeight;
 
       it.sx = sx;
       it.sy = sy;
@@ -115,19 +115,23 @@ export function createLabels(engine, aircraft, an225) {
     const keepIn = (it) => {
       it.tx = Math.min(right - it.w, Math.max(left, it.tx));
       it.ty = Math.min(bottom - it.h, Math.max(top, it.ty));
+      // never off the viewport, whatever the safe area says
+      it.tx = Math.min(W - 8 - it.w, Math.max(8, it.tx));
+      it.ty = Math.min(H - 8 - it.h, Math.max(8, it.ty));
     };
     for (const it of visible) {
       const [dx, dy] = it.def.off;
       const bx = it.sx + dx * reach - it.w / 2;
       const by = it.sy + dy * reach - it.h / 2;
-      if (!it.init) {
-        it.bx = bx;
-        it.by = by;
-        it.init = true;
-      }
       it.tx = bx;
       it.ty = by;
       keepIn(it);
+      if (!it.init) {
+        // first appearance: start at the clamped spot, never mid-flight off screen
+        it.bx = it.tx;
+        it.by = it.ty;
+        it.init = true;
+      }
     }
     const pad = 6;
     for (let pass = 0; pass < 14; pass++) {
@@ -153,6 +157,29 @@ export function createLabels(engine, aircraft, an225) {
       }
       if (!touching) break;
       for (const it of visible) keepIn(it);
+    }
+
+    // hotspot pills are a separate layer (plane.js): a label box must never sit
+    // on top of one — v6's "SEIS MOTORES" was hidden behind the "Bodega" pill
+    const pills = v.pillRects ?? [];
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const it of visible) {
+        for (const p of pills) {
+          const ox = Math.min(it.tx + it.w, p.x + p.w) - Math.max(it.tx, p.x) + pad;
+          const oy = Math.min(it.ty + it.h, p.y + p.h) - Math.max(it.ty, p.y) + pad;
+          if (ox > 0.5 && oy > 0.5) {
+            moved = true;
+            if (oy < ox) {
+              if (it.ty + it.h / 2 < p.y + p.h / 2) it.ty -= oy; else it.ty += oy;
+            } else {
+              if (it.tx + it.w / 2 < p.x + p.w / 2) it.tx -= ox; else it.tx += ox;
+            }
+            keepIn(it);
+          }
+        }
+      }
+      if (!moved) break;
     }
 
     const k = Math.min(1, dt * 9);

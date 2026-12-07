@@ -146,7 +146,7 @@ export const LABELS = [
     sub: () => 'Tres bajo cada ala · 23 toneladas de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
   },
   {
-    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 7.4, 12], off: [150, -70], title: 'Ala alta',
+    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 7.4, 12], off: [-190, -70], title: 'Ala alta',
     sub: () => 'Montada sobre el fuselaje · 88.4 m de envergadura', when: (s) => on(s, 'overview', 'wing'),
   },
   {
@@ -154,7 +154,7 @@ export const LABELS = [
     sub: () => 'Dos estabilizadores verticales, uno en cada punta de la cola', when: (s) => on(s, 'overview'),
   },
   {
-    id: 'm-door', set: 'an225', part: 'an225', at: [-40, 6.5, -11], off: [-170, -60], title: 'Puerta de carga delantera',
+    id: 'm-door', set: 'an225', part: 'an225', at: [-40, 6.5, -11], off: [-170, 30], title: 'Puerta de carga delantera',
     sub: () => 'Toda la nariz se levanta para cargar por delante', when: (s) => on(s, 'overview', 'cabin'),
   },
   {

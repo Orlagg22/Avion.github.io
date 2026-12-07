@@ -189,9 +189,14 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
     an225: makeSpots(AN225_HOTSPOTS, (at) => an225.anchor(at)),
   };
 
+  // the pills' screen rects, refreshed by updateHotspots: labels.js keeps its
+  // boxes clear of them, so a pill and a label can never sit on each other
+  let pillRects = [];
+
   sync();
   return {
     sync,
+    get pillRects() { return pillRects; },
     /** Show the engines turning together: same N1 on every bar. */
     setEngines(n1, reverse) {
       const pct = Math.max(0, Math.min(100, Math.round(n1)));
@@ -200,8 +205,12 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
       engBox.classList.toggle('rev', reverse > 0.5);
       for (const b of engBars) b.style.width = `${pct}%`;
     },
-    /** Place the markers over their anchors. `on`: whether they should be showing at all. */
+    /** Place the markers over their anchors. `on`: whether they should be showing at all.
+     * Pills that would overlap each other are nudged apart vertically (their dots
+     * ride a little off the anchor, which beats unreadable text), and their final
+     * screen rects land in `pillRects` so the label system can stay clear too. */
     updateHotspots(on) {
+      const placed = [];
       for (const [id, spots] of Object.entries(spotsByAircraft)) {
         const active = on && id === state.aircraft;
         for (const s of spots) {
@@ -218,14 +227,45 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
           const x = (world.x * 0.5 + 0.5) * window.innerWidth;
           const y = (-world.y * 0.5 + 0.5) * window.innerHeight;
           // the pill hangs to the right of its dot, unless that would run it off the screen
-          s.w ||= s.el.offsetWidth;
+          s.w = s.el.offsetWidth;
           const flip = x + s.w - 14 > window.innerWidth - 6;
           if (flip !== s.flip) {
             s.flip = flip;
             s.el.classList.toggle('flip', flip);
           }
-          s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(${flip ? 'calc(-100% + 14px)' : '-14px'}, -50%)`;
+          placed.push({ s, x, y, w: s.w, h: 28, flip, dy: 0 });
         }
+      }
+      // pills must not cover each other: separate them vertically, keep them on screen
+      for (let pass = 0; pass < 4; pass++) {
+        let moved = false;
+        for (let i = 0; i < placed.length; i++) {
+          for (let j = i + 1; j < placed.length; j++) {
+            const a = placed[i], b = placed[j];
+            const ax = a.flip ? a.x + 14 - a.w : a.x - 14;
+            const bx = b.flip ? b.x + 14 - b.w : b.x - 14;
+            const ox = Math.min(ax + a.w, bx + b.w) - Math.max(ax, bx);
+            const oy = Math.min(a.y + a.dy + a.h, b.y + b.dy + b.h) - Math.max(a.y + a.dy, b.y + b.dy);
+            if (ox > 2 && oy > 2) {
+              moved = true;
+              const d = (oy + 4) / 2;
+              if (a.y + a.dy < b.y + b.dy) { a.dy -= d; b.dy += d; } else { a.dy += d; b.dy -= d; }
+            }
+          }
+        }
+        if (!moved) break;
+        for (const p of placed) {
+          p.dy = Math.min(window.innerHeight - 20 - p.y, Math.max(114 - p.y, p.dy));
+        }
+      }
+      pillRects = placed.map((p) => ({
+        x: p.flip ? p.x + 14 - p.w : p.x - 14,
+        y: p.y + p.dy - p.h / 2,
+        w: p.w,
+        h: p.h,
+      }));
+      for (const p of placed) {
+        p.s.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(${p.flip ? 'calc(-100% + 14px)' : '-14px'}, calc(-50% + ${p.dy.toFixed(1)}px))`;
       }
     },
   };
