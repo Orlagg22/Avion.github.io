@@ -142,11 +142,12 @@ export const AIRCRAFT_VIEWS = {
 
 // The same five views, reframed for the An-225: 84 m long, 88.4 m of span, 18.1 m tall.
 // `cabin` looks at the nose visor and the cargo hold instead of the passenger cabin.
+// `cockpit` sits inside the flight deck hump, looking forward through the windshield.
 export const AN225_VIEWS = {
-  overview: { pos: [-78, 17, 52], target: [0, 3, -13], fov: 38 },
+  overview: { pos: [-64, 19, 62], target: [2, 3, -13], fov: 40 },
   wing: { pos: [-26, 4, 42], target: [3, 2, -10], fov: 40 },
-  cabin: { pos: [-58, 9, 14], target: [-38, 4, -12], fov: 38 },
-  cockpit: { pos: [-52, 9, 2], target: [-40, 6, -12], fov: 40 },
+  cabin: { pos: [-60, 8, 8], target: [-37, 4.5, -13], fov: 38 },
+  cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
   // all six engines in one frame, from the front and the near side
   engines: { pos: [-26, 5, 14], target: [-2, 1, -13], fov: 50 },
 };
@@ -160,9 +161,10 @@ export const HOTSPOTS = [
 ];
 
 // The same markers, on the An-225 (`at` in An-225 coordinates).
+// The cargo and cockpit anchors sit well apart (12 m) so their pills never cover each other.
 export const AN225_HOTSPOTS = [
   { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
   { id: 'wing', label: 'Ala alta y tren', at: [2, 7.4, 12], view: 'wing' },
-  { id: 'cabin', label: 'Bodega de carga', at: [-38, 6.5, -11], view: 'cabin' },
-  { id: 'cockpit', label: 'Cabina de vuelo', at: [-40, 6.8, -12], view: 'cockpit' },
+  { id: 'cabin', label: 'Bodega de carga', at: [-30, 5.5, -9.5], view: 'cabin' },
+  { id: 'cockpit', label: 'Cabina de vuelo', at: [-41.5, 8.6, -12], view: 'cockpit' },
 ];

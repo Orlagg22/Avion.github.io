@@ -15,6 +15,20 @@ ir directo al An-225 y la tecla A para cambiar de avión.
 El crédito al autor original está en el `README.md` y en el apartado
 «Cómo se hizo» de la página.
 
+La v6 pule el Antonov An-225 por dentro y por fuera: librea fiel del UR-82060
+(textos «ANTONOV 225», «INTERNATIONAL CARGO TRANSPORTER», «МРІЯ» y matrícula
+UR-82060, logo de Antonov Airlines en las derivas), líneas de paneles,
+ventanillas de la cubierta superior, puertas, antenas, pitots, luces de
+navegación con estroboscopio y balizas, ala alta con diedro/anhedral, slats,
+flaps y spoilers, pilones con carenado, cabina de vuelo completa (panel
+aguamarina con relojes, seis palancas, dos volantes, asientos rojos, panel
+superior y estación del ingeniero de vuelo) visible a través del parabrisas y
+desde la vista de cabina, bodega con cuadernas, rieles azules, grúa cenital,
+generador amarrado y rampa que sale al abrirse el visor, tren de 32 ruedas con
+pistones cromados y luces de taxi, y una lista de «Detalles» en la ficha que
+lleva a cada vista. Se corrigieron los hotspots solapados de bodega y cabina y
+el encuadre inicial del An-225.
+
 ## Dónde está publicado
 
 - **Repositorio:** https://github.com/orlagg22/Avion.github.io

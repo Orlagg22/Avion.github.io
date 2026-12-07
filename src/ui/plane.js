@@ -58,6 +58,16 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
     }
   }
 
+  // the An-225's "Detalles" shortcuts: each one flies to its view (the cargo door opens too)
+  panel.querySelectorAll('.an225-details button').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (b.dataset.door) state.door = true;
+      state.view = b.dataset.view;
+      sync();
+      onChange('view');
+    })
+  );
+
   // the An-225's "Escuchar" button (its own narration, voice Aria es-MX)
   const narrSlot = $('ac-an225-narrate');
   if (narrSlot && narration) narrSlot.appendChild(listenButton('an225', narration, 'Escuchar'));

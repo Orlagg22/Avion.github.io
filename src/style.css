@@ -394,6 +394,9 @@ body[data-mode='aircraft'] #aircraft-panel { display: block; }
 #ac-an225-info .facts dt { color: var(--ink-dim); }
 #ac-an225-info .facts dd { margin: 0; font-weight: 600; text-align: right; }
 #ac-an225-narrate { margin: 2px 0 8px; }
+#ac-an225-info h4 { margin: 10px 0 6px; font-size: 12px; }
+.an225-details { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+.an225-details .btn { width: 100%; justify-content: center; }
 .compare-mini { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0 4px; }
 .compare-mini caption { text-align: left; font-weight: 700; font-size: 12px; margin-bottom: 6px; color: var(--ink); }
 .compare-mini th, .compare-mini td { padding: 4px 6px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }

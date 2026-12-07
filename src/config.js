@@ -158,6 +158,10 @@ export const LABELS = [
     sub: () => 'Toda la nariz se levanta para cargar por delante', when: (s) => on(s, 'overview', 'cabin'),
   },
   {
+    id: 'm-cockpit', set: 'an225', part: 'an225', at: [-38, 7.6, -12], off: [150, -70], title: 'Cabina de vuelo',
+    sub: () => 'Seis palancas de empuje · panel aguamarina · tripulación de seis', when: (s) => on(s, 'cockpit'),
+  },
+  {
     id: 'm-gear', set: 'an225', part: 'an225', at: [7, -1.9, -9.3], off: [-150, 70], title: '32 ruedas',
     sub: () => 'Dos bogies en tándem a cada lado reparten 640 toneladas', when: (s) => on(s, 'overview', 'wing'),
   },
