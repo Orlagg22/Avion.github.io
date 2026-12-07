@@ -155,14 +155,16 @@ export const AIRCRAFT_VIEWS = {
 
 // The same five views, reframed for the An-225: 84 m long, 88.4 m of span, 18.1 m tall.
 // `cabin` looks at the nose visor and the cargo hold instead of the passenger cabin.
-// `cockpit` sits inside the flight deck hump, looking forward through the windshield.
+// `cockpit` is an exterior view of the windshield/crown now (v16): the
+// procedural flight deck was removed from the model Mriya, so no camera
+// sits inside the nose any more.
 // v8: longer lenses, camera further back and higher — v7's wide lens from close
 // up stretched the fuselage into a tube and let the near wing loom over it.
 export const AN225_VIEWS = {
   overview: { pos: [-96, 12, 72], target: [0, 5, -13.5], fov: 30 },
   wing: { pos: [-38, 12, 64], target: [0, 5.5, -12], fov: 36 },
   cabin: { pos: [-72, 9, 12], target: [-37, 5, -13], fov: 32 },
-  cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
+  cockpit: { pos: [-52, 9, 4], target: [-39.5, 5.5, -13.5], fov: 42 },
   // all six engines in one frame, from the front and above: the fan faces
   // point at the camera, so all six nacelles read as separate engines
   // (v12: the old camera was low and side-on — the far three hid behind

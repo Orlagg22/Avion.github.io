@@ -237,9 +237,11 @@ check('a nose light sits at the visor mouth', noseLight && noseLight.d < 0.5, `d
 check('nose light is off with the visor shut, 25 with it open',
   noseLight && near(noseLight.l.intensity, 25, 0.5), `intensity=${noseLight?.l.intensity.toFixed(1)}`);
 // the hold tube is mid-grey now, not near-black
+// (v16: the tube is a loft — BufferGeometry — in model mode, a lathe in the
+// procedural fallback; find it by name, not by geometry type)
 const holdTubeMats = [];
 an225.group.traverse((o) => {
-  if (o.isMesh && o.material?.side === THREE.BackSide && o.geometry?.type === 'LatheGeometry') holdTubeMats.push(o.material);
+  if (o.isMesh && o.name === 'an225-hold-tube') holdTubeMats.push(o.material);
 });
 check('hold tube is mid-grey (#454a51), not black',
   holdTubeMats.some((m) => m.color.getHexString() === '454a51'),

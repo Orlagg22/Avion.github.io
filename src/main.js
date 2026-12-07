@@ -121,13 +121,13 @@ function setAircraft(id) {
 // time (the button, Escape, a view button, "Restablecer vista" or a mode tab).
 const AN225_TOUR = [
   { label: 'Nariz y puerta de carga', view: 'cabin', pos: [-58, 7, 10], target: [-38, 5, -13.5], fov: 34, door: true },
-  { label: 'Cabina de vuelo', view: 'cockpit', pos: [-35.5, 7.15, -13.5], target: [-44, 7, -13.5], fov: 42 },
+  { label: 'Cabina de vuelo', view: 'cockpit', pos: [-52, 9, 4], target: [-39.5, 5.5, -13.5], fov: 42 }, // (v16) exterior: the flight deck interior was removed
   { label: 'Los seis motores D-18T', view: 'engines', pos: [-60, 36, 30], target: [-12, 2, -13], fov: 40 },
   { label: 'Ala alta de 88.4 m', view: 'wing', pos: [-38, 12, 64], target: [0, 5.5, -12], fov: 36 },
   { label: 'Doble deriva', view: 'overview', pos: [62, 12, 34], target: [38, 12, 0], fov: 34 },
   { label: 'Tren de 32 ruedas', view: 'wing', pos: [14, 1.5, 12], target: [-2, -1.5, -10.5], fov: 40 },
   { label: 'Bodega de carga', view: 'cabin', pos: [-18, 5.5, -13.5], target: [-30, 4, -13.5], fov: 44 },
-  { label: 'Cubierta superior de la tripulación', view: 'cockpit', pos: [-31.5, 6.9, -13.5], target: [-27.5, 6.3, -13.5], fov: 46 },
+  { label: 'Cubierta superior de la tripulación', view: 'cockpit', pos: [-46, 13, 6], target: [-30, 6.5, -13.5], fov: 46 }, // (v16) exterior view of the crown: the rest deck was removed
 ];
 const TOUR_DWELL = 6; // seconds on each stop, after the camera flight lands
 let an225Tour = null; // { idx, t }
@@ -569,7 +569,9 @@ planePanel = createPlane({
 
 /** The Aircraft mode's flight deck view puts the panel up, with a live thrust lever. */
 function syncCockpit() {
-  if (mode === 'aircraft' && plane.view === 'cockpit') cockpit.show('free');
+  // (v16) the An-225 has no interior flight deck any more (its cockpit
+  // view is exterior), so the 2D panel only shows for the quadjet.
+  if (mode === 'aircraft' && plane.view === 'cockpit' && plane.aircraft !== 'an225') cockpit.show('free');
   else if (mode !== 'play') cockpit.hide();
 }
 

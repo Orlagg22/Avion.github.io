@@ -1175,7 +1175,15 @@ export function createAn225({ model = null } = {}) {
   const ckLight = new THREE.PointLight('#fff2d8', 10, 7, 1.5);
   ckLight.position.set(-37, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
   cockpit.add(ckLight);
-  group.add(cockpit);
+  // (v16) REMOVED from the model Mriya: the whole procedural flight deck
+  // poked ~1-1.8 m out of the real model's nose skin — the deck is taller
+  // than the nose crown (its overhead panel reaches y=7.72 m while the
+  // skin crowns at ~7.4 m there), so with the visor open it read as a big
+  // black cabin box sitting on the nose, with the yellow/black switch
+  // panel beside it. The deck (and its light) only survives in the
+  // procedural fallback (!useModel), where the hump still covers it. The
+  // flight deck is now seen only through the model's glass windows.
+  if (!useModel) group.add(cockpit);
 
   // ── crew rest deck: the upper deck behind the flight deck, with bunks and
   // seats for the six-strong crew on long flights. It sits above the hold,
@@ -1226,29 +1234,104 @@ export function createAn225({ model = null } = {}) {
   const restLight = new THREE.PointLight('#ffe9b8', 4, 8, 1.5);
   restLight.position.set(-30, AN225_FUSE_Y + 3.2, AN225_FUSE_Z);
   rest.add(restLight);
-  group.add(rest);
+  // (v16) REMOVED from the model Mriya, same reason as the flight deck:
+  // its curtain top and seat backs poked up to 0.24 m out of the nose
+  // crown. Only the procedural fallback keeps it.
+  if (!useModel) group.add(rest);
 
   // ── cargo hold interior, seen when the visor opens ──
   const hold = new THREE.Group();
   hold.name = 'an225-hold';
-  // v12: the tube follows the fuselage's INNER profile instead of being a
-  // straight r=3.2 cylinder. The old tube stuck out past the tapered nose
-  // visor (r≈0.3 at x=-41.5): from a head-on camera you looked straight
-  // into its open front end — a giant dark disc with the white visor tip
-  // in the middle and the hold ribs as black bars. Now the tube is always
-  // just inside the visor/fuselage skin (0.2 m in, so no z-fighting with
-  // the visor's inner wall), so the nose reads as solid white from the
-  // front, and the hold interior is only visible when the visor opens.
-  const holdProfile = [];
-  for (let x = -41.5; x <= -16; x += 1) holdProfile.push([x, Math.max(0.06, fuseR(x) - 0.2)]);
-  const holdTube = new THREE.Mesh(
-    latheX(holdProfile, 48),
+  // (v16) the GLB's skin, measured by raycast from the fuselage axis.
+  // The hold was built against the PROCEDURAL fuseR (a smooth 3.5 m
+  // circle), but the real model is faceted and narrower: r≈2.55 m at the
+  // upper diagonals of the nose (vs 3.5), 3.2 m at the sides, and the tail
+  // cone narrows from x=+14. So the old circular tube poked 0.1 m out of
+  // the sides, the ribs up to 0.77 m out of the crown, and the aft floor
+  // 1.1 m out of the tail cone — dark bars/bumps on the white fuselage.
+  // In model mode the interior is fitted to the MEASURED skin instead.
+  const skinTargets = useModel && model
+    ? [model.scene.getObjectByName('Fuselage'), model.door?.mesh].filter(Boolean) : [];
+  const skinRay = new THREE.Raycaster();
+  const skinRadius = (x, deg) => {
+    if (!skinTargets.length) return null;
+    const a = deg * Math.PI / 180;
+    skinRay.set(new THREE.Vector3(x, AN225_FUSE_Y, AN225_FUSE_Z),
+      new THREE.Vector3(0, Math.sin(a), Math.cos(a)));
+    skinRay.far = 12;
+    const hits = skinRay.intersectObjects(skinTargets, false);
+    return hits.length ? hits[0].distance : null;
+  };
+  // the skin's cross-section ring at x, shrunk 0.15 m inside it (16
+  // angles). Rays that miss (visor mouth, wing-root gaps) fall back to
+  // the ring's smallest measured radius, so the loft never leaves the skin.
+  const skinRing = (x, n = 16) => {
+    const raw = [];
+    for (let i = 0; i < n; i++) raw.push(skinRadius(x, (i * 360) / n));
+    const have = raw.filter((r) => r != null);
+    const fallback = have.length ? Math.min(...have) : fuseR(x);
+    return raw.map((r) => (r ?? fallback) - 0.15);
+  };
+  const holdTubeMat = new THREE.MeshStandardMaterial({ color: '#454a51', roughness: 0.85, metalness: 0.05, envMapIntensity: 0.4, side: THREE.BackSide });
+  let holdTube;
+  if (useModel && model) {
+    // (v16) the tube is a LOFT of the measured skin rings, not a lathe:
+    // a circular tube cannot both contain the 4.2 m floor and stay inside
+    // a skin that is 3.2 m at the sides but 2.55 m at the diagonals. The
+    // loft starts at the visor hinge (x=-33) — the visor itself is the
+    // front wall while shut, and the hold's mouth once it opens — and runs
+    // to x=-16, like the old tube.
+    group.updateMatrixWorld(true);
+    const loftAngles = 16;
+    const xs = [];
+    for (let x = -33; x <= -16; x += 1) xs.push(x);
+    const rings = xs.map((x) => skinRing(x, loftAngles));
+    const verts = [];
+    const idx = [];
+    xs.forEach((x, ri) => {
+      for (let j = 0; j < loftAngles; j++) {
+        const a = (j * 360) / loftAngles * Math.PI / 180;
+        const r = Math.max(0.1, rings[ri][j]);
+        verts.push(x, AN225_FUSE_Y + r * Math.sin(a), AN225_FUSE_Z + r * Math.cos(a));
+      }
+    });
+    for (let ri = 0; ri < xs.length - 1; ri++) {
+      for (let j = 0; j < loftAngles; j++) {
+        const j2 = (j + 1) % loftAngles;
+        const a = ri * loftAngles + j, b = ri * loftAngles + j2;
+        const c = (ri + 1) * loftAngles + j, d = (ri + 1) * loftAngles + j2;
+        idx.push(a, c, b, b, c, d);
+      }
+    }
+    const loftGeo = new THREE.BufferGeometry();
+    loftGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+    loftGeo.setIndex(idx);
+    loftGeo.computeVertexNormals();
+    holdTube = new THREE.Mesh(loftGeo, holdTubeMat);
     // v14: was near-black #23262b — through the open visor the whole nose
     // read as a black toy box. A mid-grey tube with some sky reflection,
     // lit by the new nose light, reads as a painted hold.
-    new THREE.MeshStandardMaterial({ color: '#454a51', roughness: 0.85, metalness: 0.05, envMapIntensity: 0.4, side: THREE.BackSide })
-  );
-  holdTube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
+  } else {
+    // v12: the tube follows the fuselage's INNER profile instead of being a
+    // straight r=3.2 cylinder. The old tube stuck out past the tapered nose
+    // visor (r≈0.3 at x=-41.5): from a head-on camera you looked straight
+    // into its open front end — a giant dark disc with the white visor tip
+    // in the middle and the hold ribs as black bars. Now the tube is always
+    // just inside the visor/fuselage skin (0.2 m in, so no z-fighting with
+    // the visor's inner wall), so the nose reads as solid white from the
+    // front, and the hold interior is only visible when the visor opens.
+    const holdProfile = [];
+    for (let x = -41.5; x <= -16; x += 1) holdProfile.push([x, Math.max(0.06, fuseR(x) - 0.2)]);
+    holdTube = new THREE.Mesh(
+      latheX(holdProfile, 48),
+      // v14: was near-black #23262b — through the open visor the whole nose
+      // read as a black toy box. A mid-grey tube with some sky reflection,
+      // lit by the new nose light, reads as a painted hold.
+      holdTubeMat
+    );
+    holdTube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
+  }
+  holdTube.name = 'an225-hold-tube';
   // tread-plate floor (the texture repeats along the hold)
   // v12: the floor starts at the visor hinge (x=-33), not at x=-36 — its
   // front end used to poke out through the visor's belly (the visor is only
@@ -1268,33 +1351,68 @@ export function createAn225({ model = null } = {}) {
   aftFloorTex.repeat.set(10, 1);
   aftFloorTex.needsUpdate = true;
   const aftFloorMat = new THREE.MeshStandardMaterial({ map: aftFloorTex, bumpMap: aftFloorTex, bumpScale: 0.01, roughness: 0.85, metalness: 0.15 });
-  const aftFloor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.18, 4.2), aftFloorMat);
-  aftFloor.position.set(12, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  const aftFloor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.18, 4.2), aftFloorMat);
+  aftFloor.position.set(9, AN225_FUSE_Y - 2.2, AN225_FUSE_Z); // (v16) was 24 m to x=+24: the tail cone narrows from x=+14 and the floor's far corners poked 1.1 m out of the GLB skin; it now ends at x=+18
   hold.add(aftFloor);
-  for (let x = 0; x <= 18; x += 2) {
-    for (const side of [1, -1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
-      post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
-      hold.add(post);
-    }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 4.6), ribMat);
-    beam.position.set(x, AN225_FUSE_Y + 2.2, AN225_FUSE_Z);
-    hold.add(beam);
-  }
   // frames (ribs) along the walls and roof, every ~2 m
-  // v12: they start at x=-32 (behind the visor hinge), not x=-40 — the
-  // forward ribs used to stand OUTSIDE the tapered visor (r≈1.4–1.9 there,
-  // the ribs at 2.6 m from the axis) and showed from the front as the
-  // black vertical bars across the nose
-  for (let x = -32; x <= -18; x += 2) {
-    for (const side of [1, -1]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
-      post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
-      hold.add(post);
+  // (v16) in model mode each rib is an ARCH fitted to the measured skin
+  // ring at its x (0.25 m inside the skin, feet on the floor edges): the
+  // old rectangular frames (2.6 m posts + a 4.6 m beam) were sized for the
+  // procedural 3.5 m circle and poked up to 0.77 m out of the model's
+  // pinched crown. The procedural fallback keeps the rectangles.
+  const ribArch = (x) => {
+    const ring = skinRing(x, 16);
+    const pts = [new THREE.Vector3(x, AN225_FUSE_Y - 2.1, AN225_FUSE_Z + 2.05)];
+    for (let j = 0; j <= 8; j++) {
+      const a = (j * 22.5) * Math.PI / 180;
+      // 0.25 m inside the loft wall (0.4 inside the skin): the CatmullRom
+      // curve overshoots the ring points a little and the tube adds 0.07 m,
+      // so a tighter fit grazes the faceted skin.
+      const r = Math.max(0.3, ring[j] - 0.25);
+      pts.push(new THREE.Vector3(x, AN225_FUSE_Y + r * Math.sin(a), AN225_FUSE_Z + r * Math.cos(a)));
     }
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 4.6), ribMat);
-    beam.position.set(x, AN225_FUSE_Y + 2.2, AN225_FUSE_Z);
-    hold.add(beam);
+    pts.push(new THREE.Vector3(x, AN225_FUSE_Y - 2.1, AN225_FUSE_Z - 2.05));
+    // a polyline, not a CatmullRom: the spline overshot the ring by up to
+    // 0.3 m where the faceted skin jumps (e.g. r 2.20 -> 2.81 between
+    // 157.5° and 180° at x=-26) and poked through the skin. The polyline
+    // follows the measured ring exactly, so the tube (0.07 m) stays 0.33 m
+    // inside the skin everywhere.
+    const path = new THREE.CurvePath();
+    for (let i = 0; i < pts.length - 1; i++) path.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
+    return new THREE.Mesh(
+      new THREE.TubeGeometry(path, 64, 0.07, 8), ribMat);
+  };
+  if (useModel && model) {
+    for (let x = -32; x <= 18; x += 2) {
+      if (x > -18 && x < 0) continue; // forward ribs stop at -18, aft start at 0
+      hold.add(ribArch(x));
+    }
+  } else {
+    for (let x = 0; x <= 18; x += 2) {
+      for (const side of [1, -1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
+        post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
+        hold.add(post);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 4.6), ribMat);
+      beam.position.set(x, AN225_FUSE_Y + 2.2, AN225_FUSE_Z);
+      hold.add(beam);
+    }
+    // frames (ribs) along the walls and roof, every ~2 m
+    // v12: they start at x=-32 (behind the visor hinge), not x=-40 — the
+    // forward ribs used to stand OUTSIDE the tapered visor (r≈1.4–1.9 there,
+    // the ribs at 2.6 m from the axis) and showed from the front as the
+    // black vertical bars across the nose
+    for (let x = -32; x <= -18; x += 2) {
+      for (const side of [1, -1]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
+        post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
+        hold.add(post);
+      }
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 4.6), ribMat);
+      beam.position.set(x, AN225_FUSE_Y + 2.2, AN225_FUSE_Z);
+      hold.add(beam);
+    }
   }
   // blue cargo rails and tie-down anchors on the floor
   // v12: rails and anchors start at the visor hinge (x=-33), like the floor
@@ -1309,10 +1427,10 @@ export function createAn225({ model = null } = {}) {
       hold.add(anchor);
     }
     // the rails continue down the aft floor to the rear door (v10: hasta +24)
-    const aftRail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.07, 0.28), railMat);
-    aftRail.position.set(12, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6);
+    const aftRail = new THREE.Mesh(new THREE.BoxGeometry(18, 0.07, 0.28), railMat);
+    aftRail.position.set(9, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6); // (v16) was 24 m: same tail-cone reason as the aft floor
     hold.add(aftRail);
-    for (let x = 2; x <= 24; x += 3) {
+    for (let x = 2; x <= 18; x += 3) { // (v16) was x <= 24: the anchors past x=+18 poked out of the tail cone
       const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), dark);
       anchor.position.set(x, AN225_FUSE_Y - 2.06, AN225_FUSE_Z + side * 1.6);
       hold.add(anchor);
@@ -1323,7 +1441,9 @@ export function createAn225({ model = null } = {}) {
   const stripMat = new THREE.MeshBasicMaterial({ color: '#fff2cf' });
   for (const side of [1, -1]) {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(17, 0.08, 0.3), stripMat);
-    strip.position.set(-24.5, AN225_FUSE_Y + 2.6, AN225_FUSE_Z + side * 1.2);
+    // (v16) model mode: the strips sat at y=+2.6, r=2.87 at 62°, just
+    // outside the pinched crown (skin 2.83 there) — lowered 0.3 m.
+    strip.position.set(-24.5, AN225_FUSE_Y + (useModel ? 2.3 : 2.6), AN225_FUSE_Z + side * 1.2);
     hold.add(strip);
   }
   const holdLight = new THREE.PointLight('#ffe9b8', 30, 34, 1.6);
@@ -1345,24 +1465,31 @@ export function createAn225({ model = null } = {}) {
   const crane = new THREE.Group();
   crane.name = 'an225-crane';
   const craneYellow = mat('#e8b93a', 0.5, 0.2);
+  // (v16) model mode: the crane hung at y=+2.4 on rails at z=±2.0 — its
+  // corners (r=3.12 at 50°) poked ~0.5 m out of the pinched crown (skin
+  // 2.55-2.8 there). Lowered 0.8 m and narrowed to z=±1.6, so it fits the
+  // measured skin at every x of its travel (-32..-18). The procedural
+  // fallback keeps the original height (its fuselage is a full 3.5 m circle).
+  const craneDrop = useModel ? 0.8 : 0;
+  const craneRailZ = useModel ? 1.6 : 2.0;
   for (const side of [1, -1]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(16, 0.12, 0.18), craneYellow);
-    rail.position.set(-25, AN225_FUSE_Y + 2.4, AN225_FUSE_Z + side * 2.0);
+    rail.position.set(-25, AN225_FUSE_Y + 2.4 - craneDrop, AN225_FUSE_Z + side * craneRailZ);
     crane.add(rail);
   }
   const craneMoving = new THREE.Group();
   craneMoving.name = 'an225-crane-moving';
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 4.4), craneYellow);
-  bridge.position.set(0, AN225_FUSE_Y + 2.1, AN225_FUSE_Z);
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, useModel ? 3.6 : 4.4), craneYellow);
+  bridge.position.set(0, AN225_FUSE_Y + 2.1 - craneDrop, AN225_FUSE_Z);
   craneMoving.add(bridge);
   const hoist = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.0), mat('#3a3f45', 0.6, 0.3));
-  hoist.position.set(0, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
+  hoist.position.set(0, AN225_FUSE_Y + 1.5 - craneDrop, AN225_FUSE_Z);
   craneMoving.add(hoist);
   const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), dark);
-  cable.position.set(0, AN225_FUSE_Y + 0.3, AN225_FUSE_Z);
+  cable.position.set(0, AN225_FUSE_Y + 0.3 - craneDrop, AN225_FUSE_Z);
   craneMoving.add(cable);
   const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), steel);
-  hook.position.set(0, AN225_FUSE_Y - 0.6, AN225_FUSE_Z);
+  hook.position.set(0, AN225_FUSE_Y - 0.6 - craneDrop, AN225_FUSE_Z);
   craneMoving.add(hook);
   craneMoving.position.x = -18; // parked at the back of the hold
   crane.add(craneMoving);
@@ -1416,7 +1543,7 @@ export function createAn225({ model = null } = {}) {
     g.position.set(x, y, z);
     return g;
   };
-  cargo.add(mkCrate(-24, AN225_FUSE_Y - 0.9, AN225_FUSE_Z - 1.2, 5, 2.6, 3.4, crate, 'TURBINA · 85 t'));
+  cargo.add(mkCrate(-24, AN225_FUSE_Y - 0.9, AN225_FUSE_Z - 0.9, 5, 2.6, 3.4, crate, 'TURBINA · 85 t')); // (v16) was z -1.2: the far top corner (-26.5, 4.4, -16.4) poked 0.02 m out of the pinched skin at x=-26.5; centred 0.3 m closer to the axis it clears by 0.27 m
   cargo.add(mkCrate(-33.5, AN225_FUSE_Y - 1.1, AN225_FUSE_Z + 1.0, 4, 2.2, 3.0, crate2, 'REPUESTOS'));
   // v8: more varied cargo, packed tight like a real load
   // a blue ribbed container by the aft end of the hold
@@ -2144,9 +2271,14 @@ export function createAn225({ model = null } = {}) {
     const modelDecal = (tex, w, h, x, y, side, mesh, parent = group, proud = 0.06, orient = 'radial') => {
       const wrap = new THREE.Group();
       // subdivided, so conform() below can bend the sheet to the skin
+      // (v16) The patch is opaque white AND DoubleSide: in v14 the far-side
+      // patch faced inward (FrontSide), so from outside that side it was
+      // backface-culled and the old mirrored atlas text showed straight
+      // through. The patch also gets a wider margin (0.5 m) so no old letter
+      // peeks out around any edge.
       const patch = new THREE.Mesh(
-        new THREE.PlaneGeometry(w + 0.35, h + 0.35, 8, 4),
-        new THREE.MeshStandardMaterial({ color: '#eceeeb', roughness: 0.4, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2 })
+        new THREE.PlaneGeometry(w + 0.5, h + 0.5, 8, 4),
+        new THREE.MeshStandardMaterial({ color: '#eceeeb', roughness: 0.4, metalness: 0.05, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 })
       );
       patch.position.z = -0.03;
       wrap.add(patch);
@@ -2213,23 +2345,51 @@ export function createAn225({ model = null } = {}) {
     const regTex = fittedText('UR-82060', 2048, 512);
     const titleTex = fittedText('ANTONOV 225', 2048, 384);
     const mpiaTex = mpiaText();
+    // (v16) the tiny atlas lines 'INTERNATIONAL CARGO / TRANSPORTER' on
+    // the nose get their own cover patch + readable decal, like the rest.
+    const smallTex = canvasTex(2048, 256, (g) => {
+      g.clearRect(0, 0, 2048, 256);
+      g.fillStyle = '#1f4fa3';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      // (v16) spread to fill the decal like the old text does (the old
+      // lines span ~6 m); without letter-spacing the 110 px font only
+      // fills ~half the decal and reads tiny next to the old text.
+      g.letterSpacing = '30px';
+      g.font = '700 110px Inter, Arial, sans-serif';
+      g.fillText('INTERNATIONAL CARGO', 1024, 66);
+      g.fillText('TRANSPORTER', 1024, 186);
+    });
+    // (v16) every decal was re-centred on the OLD atlas text's measured
+    // world bounds (UV -> world barycentric map, probe-uv.mjs) and sized so
+    // its letters match the old ones (~0.5-0.6 m tall) and its patch covers
+    // the old text with >= 0.25 m to spare on every side:
+    //   UR-82060  old x 11.83..16.16 y 4.42..5.00 -> centre (14.09, 4.71)
+    //   ANTONOV 225 old x -36.34..-33.65 y 3.82..4.96 -> centre (-35.0, 4.45)
+    //   МРІЯ+flag old x -31.75..-26.54 y 3.55..4.09 -> centre (-29.15, 3.82)
+    //   INTERNATIONAL CARGO TRANSPORTER old x -32.66..-25.48 y 5.15..5.95
+    //     -> centre (-29.1, 5.55).  The patches (decal + 0.5 m margin, both
+    //     sides) now cover those bounds.
     for (const side of [1, -1]) {
       const sfx = side > 0 ? 'near' : 'far';
-      const reg = modelDecal(regTex, 4.3, 1.1, 14.1, 4.4, side, fuselageMesh);
+      const reg = modelDecal(regTex, 4.3, 1.1, 14.05, 4.71, side, fuselageMesh);
       reg.wrap.name = `an225-decal-reg-${sfx}`;
-      const mpia = modelDecal(mpiaTex, 4.8, 0.9, -29.45, 4.4, side, fuselageMesh);
+      const mpia = modelDecal(mpiaTex, 5.4, 0.9, -29.1, 3.8, side, fuselageMesh);
       mpia.wrap.name = `an225-decal-mpia-${sfx}`;
+      const small = modelDecal(smallTex, 7.2, 0.8, -29.1, 5.55, side, fuselageMesh);
+      small.wrap.name = `an225-decal-small-${sfx}`;
       // the nose title lives on BOTH the fuselage and the visor (they
       // overlap in x -36.3..-34.4): the door's own title shows while the
       // visor is shut, and the fuselage's shows once it swings up — so the
       // fuselage text only appears with the door open, and its patch stays
       // put (hidden behind the door while shut, covering the mirrored
-      // title once the nose is revealed).
-      const title = modelDecal(titleTex, 2.85, 0.55, -35.0, 4.38, side, fuselageMesh);
+      // title once the nose is revealed).  The title is 0.95 m tall now
+      // (was 0.55): its letters were half the size of the old ones.
+      const title = modelDecal(titleTex, 2.85, 0.95, -35.0, 4.45, side, fuselageMesh);
       title.wrap.name = `an225-decal-title-fuselage-${sfx}`;
       title.text.visible = false;
       fuselageTitleTexts.push(title.text);
-      const door = modelDecal(titleTex, 3.85, 0.75, -36.3, 4.25, side, model.door.mesh, group);
+      const door = modelDecal(titleTex, 3.85, 0.95, -36.3, 4.45, side, model.door.mesh, group);
       door.wrap.name = `an225-decal-title-door-${sfx}`;
       hinge.attach(door.wrap); // rides the visor when it opens
     }
