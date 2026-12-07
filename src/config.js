@@ -142,11 +142,11 @@ export const LABELS = [
   // anchors in An-225 coordinates (fuselage axis y = 4.0, z = -13.5).
   // In Aircraft mode labelT is null, so `show` is ignored and `when` gates on the view.
   {
-    id: 'm-eng', set: 'an225', part: 'an225', at: [-3.2, 0.2, 8.5], off: [-160, -80], title: 'Seis motores D-18T',
+    id: 'm-eng', set: 'an225', part: 'an225', at: [-13.4, 0.2, 3.9], off: [-160, -80], title: 'Seis motores D-18T',
     sub: () => 'Tres bajo cada ala · 23 t de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
   },
   {
-    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 9.6, 12], off: [-190, -70], title: 'Ala alta',
+    id: 'm-wing', set: 'an225', part: 'an225', at: [3, 5.6, 11.5], off: [-190, -70], title: 'Ala alta',
     sub: () => 'Montada sobre el fuselaje · 88.4 m de envergadura', when: (s) => on(s, 'overview', 'wing'),
   },
   {
@@ -154,19 +154,19 @@ export const LABELS = [
     sub: () => 'Aquí iba el transbordador espacial Buran', when: (s) => on(s, 'overview'),
   },
   {
-    id: 'm-rear', set: 'an225', part: 'an225', at: [33, 5.6, -13.5], off: [130, 40], title: 'Puerta de carga trasera',
+    id: 'm-rear', set: 'an225', part: 'an225', at: [33, 6.6, -13.5], off: [130, 40], title: 'Puerta de carga trasera',
     sub: () => 'También se cargaba por detrás, con rampa', when: (s) => on(s, 'overview', 'cabin'),
   },
   {
-    id: 'm-tail', set: 'an225', part: 'an225', at: [38, 12.5, -3.5], off: [140, -60], title: 'Doble deriva',
+    id: 'm-tail', set: 'an225', part: 'an225', at: [38, 14.5, 1.5], off: [140, -60], title: 'Doble deriva',
     sub: () => 'Dos estabilizadores verticales, uno en cada punta de la cola', when: (s) => on(s, 'overview'),
   },
   {
-    id: 'm-door', set: 'an225', part: 'an225', at: [-40, 6.5, -11], off: [-170, 30], title: 'Puerta de carga delantera',
+    id: 'm-door', set: 'an225', part: 'an225', at: [-40, 5.5, -11], off: [-170, 30], title: 'Puerta de carga delantera',
     sub: () => 'Toda la nariz se levanta para cargar por delante', when: (s) => on(s, 'overview', 'cabin'),
   },
   {
-    id: 'm-cockpit', set: 'an225', part: 'an225', at: [-38, 7.6, -12], off: [150, -70], title: 'Cabina de vuelo',
+    id: 'm-cockpit', set: 'an225', part: 'an225', at: [-35.5, 6.8, -12], off: [150, -70], title: 'Cabina de vuelo',
     sub: () => 'Seis palancas de empuje · panel aguamarina · tripulación de seis', when: (s) => on(s, 'cockpit'),
   },
   {

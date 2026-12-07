@@ -583,8 +583,17 @@ function carpetTexture() {
  * The hero engine is NOT built here: it already hangs at (ENGINE_X, 0, 0),
  * which is this aircraft's near inboard engine station.
  */
-export function createAn225() {
+export function createAn225({ model = null } = {}) {
+  // v13: `model` is the analysed FlightGear GLB (see scene/an225Model.js).
+  // With it, the fuselage, wing, tail, gear and nacelles come from the real
+  // model and the procedural sculpt of those parts is skipped; the hold,
+  // flight deck, crane, cargo, Buran pylons, apron and both ramps stay
+  // procedural, and the same update()/spin() API drives the model's own
+  // fans, visor, flaps, slats and spoilers. Without it (the model failed
+  // to load) the aircraft builds exactly as in v12.
+  const useModel = !!model;
   const group = new THREE.Group();
+  if (useModel) group.add(model.root);
 
   // v9 realism: real PBR — clearcoat paint, polished metal that mirrors the
   // sky, matte tyres, glass with an environment reflection. The white is a
@@ -654,6 +663,7 @@ export function createAn225() {
   // the fan-face texture, shared by the five shell engines
   const fanFaceTex = fanFaceTexture();
 
+  if (!useModel) {
   // ── fuselage: main tube from the nose hinge back to the rear door hinge;
   // the nose visor (front) and the tail cone (rear door) are separate ──
   // v12: the end rings are pinned to exactly -33 and +34 — the sampled
@@ -682,6 +692,7 @@ export function createAn225() {
     group.add(seam);
   }
 
+  }
   // ── cheatline as GEOMETRY, hugging the fuselage skin ───────────────────────
   // v6 drew it as flat boxes: they sat ~0.03 off a curved surface, only 0.5 m
   // tall, blue ABOVE yellow (backwards vs the photo) and never followed the
@@ -728,6 +739,7 @@ export function createAn225() {
     parent.add(mesh);
     return mesh;
   }
+  if (!useModel) {
   const id3 = (p) => p;
   // main fuselage: yellow stripe on top, blue band below it, nose hinge → rear door hinge (v10: hinge at +28.5)
   cheatlineRibbon(group, id3, -33, 28.5, 0.22, -0.22, cheatYellow);
@@ -738,6 +750,7 @@ export function createAn225() {
   const belly = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 1.3), mat('#c9ced4', 0.6, 0.05));
   belly.position.set(-8, AN225_FUSE_Y - 3.46, AN225_FUSE_Z);
   group.add(belly);
+  }
 
   // ── rear cargo door: the tail cone (v10: x 28.5 → 37, the GLB's cone
   // ends at +37 and the fins, not the cone, reach the 84 m tip) hinges
@@ -748,6 +761,19 @@ export function createAn225() {
   const rearProfile = FUSE.filter(([x]) => x >= 28.5).map(([x, r]) => [x, r]);
   const rearInner = rearProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
   const rearDoorGeo = latheX(wallProfile(rearProfile, rearInner), 96);
+  if (useModel) {
+    // v13: the model's own tail cone is the skin here, so the procedural
+    // rear door rides 2% proud of it instead of z-fighting on the same
+    // surface. (Opening it still shows the model's solid cone behind —
+    // the GLB's fuselage is one closed mesh, so there is no rear opening
+    // to look into.)
+    const rp = rearDoorGeo.attributes.position;
+    for (let i = 0; i < rp.count; i++) {
+      rp.setY(i, rp.getY(i) * 1.02);
+      rp.setZ(i, rp.getZ(i) * 1.02);
+    }
+    rearDoorGeo.computeVertexNormals();
+  }
   // v11: the offset was 0.5, which samples the texture's top half — the dark
   // inner-wall grey (#3a3f45) — so the whole tail cone rendered dark grey.
   // The outer skin lives in v 0..0.5 (canvas bottom half), like the nose
@@ -781,6 +807,7 @@ export function createAn225() {
   rearRamp.position.set(28.5, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
   group.add(rearRamp);
 
+  if (!useModel) {
   // ── livery decals (canvas textures, no external images) ──
   const sideDecal = (tex, w, h, x, y, side, parent = group, offset = [0, 0, 0]) => {
     const wrap = new THREE.Group();
@@ -884,6 +911,8 @@ export function createAn225() {
   });
   sideDecal(sootTex, 3.4, 1.1, 21.5, AN225_FUSE_Y + 1.0, 1); // v10: con el tubo de la APU en x=20
 
+  }
+  if (!useModel) {
   // ── cockpit hump: the top cap leaves a wedge open at the front, glazed over,
   // so the flight deck inside can be seen from outside ──
   const humpLower = new THREE.Mesh(
@@ -927,6 +956,7 @@ export function createAn225() {
     group.add(wiper);
   }
 
+  }
   // ── flight deck, inside the hump (seen through the glass, and from the cockpit view) ──
   const cockpit = new THREE.Group();
   cockpit.name = 'an225-cockpit';
@@ -1361,31 +1391,37 @@ export function createAn225() {
   group.add(ramp);
 
   // ── nose visor (the front cargo door): hinged at the top, lifts up ──
-  const doorProfile = FUSE.filter(([x]) => x < -33).map(([x, r]) => [x, r]);
-  const doorInner = doorProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
-  const doorGeo = latheX(wallProfile(doorProfile, doorInner), 96);
-  const doorMat = skinDoorMat(0.134, 0);
-  const hinge = new THREE.Group();
-  hinge.position.set(-33, AN225_FUSE_Y + 2.9, AN225_FUSE_Z);
-  const doorMesh = new THREE.Mesh(doorGeo, doorMat);
-  doorMesh.position.set(33, -2.9, 0); // geometry is in world coords; re-centre on the hinge
-  hinge.add(doorMesh);
-  // the visor carries its own piece of the cheatline, so the stripe runs
-  // unbroken over the nose and lifts with the door when it opens
-  const hingeLocal = (p) => [p[0] + 33, p[1] - (AN225_FUSE_Y + 2.9), p[2] - AN225_FUSE_Z];
-  cheatlineRibbon(hinge, hingeLocal, -41, -33, 0.22, -0.22, cheatYellow);
-  cheatlineRibbon(hinge, hingeLocal, -41, -33, -0.22, -1.12, cheatBlue);
-  group.add(hinge);
+  // v13: in model mode the hinge carries the GLB's own FrontCargoDoor,
+  // pivoted on its measured top rear edge; the procedural visor is skipped.
+  let hinge = null;
+  if (!useModel) {
+    const doorProfile = FUSE.filter(([x]) => x < -33).map(([x, r]) => [x, r]);
+    const doorInner = doorProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
+    const doorGeo = latheX(wallProfile(doorProfile, doorInner), 96);
+    const doorMat = skinDoorMat(0.134, 0);
+    hinge = new THREE.Group();
+    hinge.position.set(-33, AN225_FUSE_Y + 2.9, AN225_FUSE_Z);
+    const doorMesh = new THREE.Mesh(doorGeo, doorMat);
+    doorMesh.position.set(33, -2.9, 0); // geometry is in world coords; re-centre on the hinge
+    hinge.add(doorMesh);
+    // the visor carries its own piece of the cheatline, so the stripe runs
+    // unbroken over the nose and lifts with the door when it opens
+    const hingeLocal = (p) => [p[0] + 33, p[1] - (AN225_FUSE_Y + 2.9), p[2] - AN225_FUSE_Z];
+    cheatlineRibbon(hinge, hingeLocal, -41, -33, 0.22, -0.22, cheatYellow);
+    cheatlineRibbon(hinge, hingeLocal, -41, -33, -0.22, -1.12, cheatBlue);
+    group.add(hinge);
+  } else {
+    hinge = new THREE.Group();
+    hinge.name = 'an225-visor';
+    hinge.position.set(model.door.hinge.x, model.door.hinge.y, model.door.hinge.z);
+    group.add(hinge);
+    hinge.attach(model.door.mesh);
+  }
 
-  // ── high wing, v8: a real airfoil, not a flat slab ──
-  // v7 extruded a 0.9 m plate: constant thickness, sharp edges, no camber —
-  // from a low camera it read as a huge grey plank that hid the fuselage.
-  // The real wing is 905 m²: root chord ≈ 15.7 m, tip ≈ 4.6 m, thickness
-  // 13% of chord at the root tapering to 10% at the tip, rounded leading
-  // edge, anhedral (the tip sits ~2 m below the root). It sits ON TOP of the
-  // fuselage: its lower surface at the root IS the fuselage crown, not buried
-  // in it — the old wing's top was flush with the crown, so the wing looked
-  // like a lid on a tube.
+  // Wing helpers at function scope: the procedural wing mesh is skipped in
+  // model mode, but the slats/flaps/spoilers section below uses chordAt,
+  // wingY and wingYC in both modes, so these may not live inside the wing's
+  // if (!useModel) block.
   const chordAt = (z) => {
     const t = Math.min(1, Math.abs(z) / 44.2);
     return [-8.5 + 9.5 * t, 7.2 - 1.6 * t]; // [leading edge, trailing edge]
@@ -1403,6 +1439,16 @@ export function createAn225() {
   const wingSurfY = (z, f) => wingYC(z) + wingThick(z) * yt5(f) + 0.02 * wingChord(z) * 4 * f * (1 - f);
   const wingSurfYBot = (z, f) => wingYC(z) - wingThick(z) * yt5(f) + 0.02 * wingChord(z) * 4 * f * (1 - f);
 
+  if (!useModel) {
+  // ── high wing, v8: a real airfoil, not a flat slab ──
+  // v7 extruded a 0.9 m plate: constant thickness, sharp edges, no camber —
+  // from a low camera it read as a huge grey plank that hid the fuselage.
+  // The real wing is 905 m²: root chord ≈ 15.7 m, tip ≈ 4.6 m, thickness
+  // 13% of chord at the root tapering to 10% at the tip, rounded leading
+  // edge, anhedral (the tip sits ~2 m below the root). It sits ON TOP of the
+  // fuselage: its lower surface at the root IS the fuselage crown, not buried
+  // in it — the old wing's top was flush with the crown, so the wing looked
+  // like a lid on a tube.
   /** One half-wing as a lofted airfoil: 9 stations, NACA thickness, 2% camber,
    * rounded leading edge, sharp trailing edge, pinched round tip. */
   function wingLoft(side) {
@@ -1494,11 +1540,19 @@ export function createAn225() {
   rootFairing.position.set(0, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
   group.add(rootFairing);
 
+  }
   // ── slats, flaps and spoilers, hinged and animated (update() drives them) ──
+  // v13: these groups and the nav-light materials are declared outside the
+  // procedural/model branch — update() drives them in both modes.
   const slatGroups = []; // { g, baseX }
   const flapGroups = []; // { g, baseX, baseY }
   const spoilerGroups = []; // { g }
   const fairingGroups = []; // flap-track fairings, which droop with the flaps
+  const navRedMat = new THREE.MeshBasicMaterial({ color: '#ff4444', transparent: true, opacity: 0.95 });
+  const navGreenMat = new THREE.MeshBasicMaterial({ color: '#22ff88', transparent: true, opacity: 0.95 });
+  const navWhiteMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.15 });
+  const beaconMat = new THREE.MeshBasicMaterial({ color: '#ff2222', transparent: true, opacity: 0.15 });
+  if (!useModel) {
   // slats: bare polished metal on the leading edge, like the real wing's
   const slatMat = mat('#c9cdd2', 0.28, 1, { envMapIntensity: 1.2 });
   // v11: spoilers are light grey metal panels, not black holes. The old
@@ -1635,10 +1689,6 @@ export function createAn225() {
   group.add(vgs);
 
   // navigation lights: red far tip, green near tip, white strobe on the tail
-  const navRedMat = new THREE.MeshBasicMaterial({ color: '#ff4444', transparent: true, opacity: 0.95 });
-  const navGreenMat = new THREE.MeshBasicMaterial({ color: '#22ff88', transparent: true, opacity: 0.95 });
-  const navWhiteMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.15 });
-  const beaconMat = new THREE.MeshBasicMaterial({ color: '#ff2222', transparent: true, opacity: 0.15 });
   const tipLight = (z, m) => {
     const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), m);
     l.position.set(3.4, wingY(44.2) + 0.1, z);
@@ -1657,7 +1707,75 @@ export function createAn225() {
     group.add(b);
   }
 
+  } else {
+    // v13: the model's own slats, flaps and spoilers, each on a pivot at
+    // its measured hinge, so update()'s flap/slat/spoiler easing drives
+    // them exactly like the procedural ones.
+    for (const s of model.slats) {
+      const g = new THREE.Group();
+      g.name = 'an225-model-slat';
+      // centre is a [x, y, z] array from toNoryx(), not {x, y, z}
+      g.position.set(s.centre[0], s.centre[1], s.centre[2]);
+      group.add(g);
+      g.attach(s.mesh);
+      slatGroups.push({ g, baseX: s.centre[0] });
+    }
+    for (const f of model.flaps) {
+      const g = new THREE.Group();
+      g.name = 'an225-model-flap';
+      g.position.set(f.hinge.x, f.hinge.y, f.hinge.z);
+      group.add(g);
+      g.attach(f.mesh);
+      flapGroups.push({ g, baseX: f.hinge.x, baseY: f.hinge.y });
+    }
+    for (const s of model.spoilers) {
+      const g = new THREE.Group();
+      g.name = 'an225-model-spoiler';
+      g.position.set(s.hinge.x, s.hinge.y, s.hinge.z);
+      group.add(g);
+      g.attach(s.mesh);
+      spoilerGroups.push({ g });
+    }
+    // navigation lights on the model's own wingtips and fuselage; the tail
+    // strobe rides the rear door hinge, like the procedural one did
+    const tipLight = (x, y, z, m) => {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), m);
+      l.position.set(x, y, z);
+      group.add(l);
+    };
+    tipLight(6.5, 4.2, 30.7, navGreenMat);
+    tipLight(6.5, 4.2, -57.7, navRedMat);
+    const tailLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), navWhiteMat);
+    tailLight.position.set(8.0, -0.8, 0);
+    rearHinge.add(tailLight);
+    for (const [x, y] of [[6, AN225_FUSE_Y + 3.28], [6, AN225_FUSE_Y - 3.28]]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), beaconMat);
+      b.position.set(x, y, AN225_FUSE_Z);
+      group.add(b);
+    }
+  }
+
   // ── pylons + engines: the hero engine is the near inboard one (z = 0) ──
+  // v13: the shell state and the reverser grille texture are declared
+  // outside the branch — update() drives them in both modes.
+  const shells = [];
+  const reverserGrilles = []; // one per shell: shown when the reverser opens
+  const smokePuffs = []; // one per shell: a puff of exhaust smoke on start-up
+  const reverseMists = []; // one per shell: forward spray while the reverser is open
+  let heroPylon = null;
+  let heroPylonMat = null;
+  // v12: a mitad de resolución (256×64): es una rejilla de rayas, no se nota
+  const grilleTex = canvasTex(256, 64, (g, w, h) => {
+    g.fillStyle = '#24272b';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9aa0a6';
+    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
+    g.fillStyle = '#5a6066';
+    g.fillRect(0, 8, w, 5);
+    g.fillRect(0, h - 13, w, 5);
+  });
+  if (!useModel) {
+
   // the pylon's top meets the wing underside (now a real airfoil, 2 m thick
   // at the root), so the pylons are long — as on the real Mriya, the nacelles
   // hang well below the high wing, roughly at fuselage-bottom level
@@ -1682,22 +1800,6 @@ export function createAn225() {
     g.stroke();
   });
   /** The reverser's cascade vanes as a striped ring, uncovered when it opens. */
-  // v12: a mitad de resolución (256×64): es una rejilla de rayas, no se nota
-  const grilleTex = canvasTex(256, 64, (g, w, h) => {
-    g.fillStyle = '#24272b';
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = '#9aa0a6';
-    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
-    g.fillStyle = '#5a6066';
-    g.fillRect(0, 8, w, 5);
-    g.fillRect(0, h - 13, w, 5);
-  });
-  const shells = [];
-  const reverserGrilles = []; // one per shell: shown when the reverser opens
-  const smokePuffs = []; // one per shell: a puff of exhaust smoke on start-up
-  const reverseMists = []; // one per shell: forward spray while the reverser is open
-  let heroPylon = null;
-  let heroPylonMat = null;
   for (const z of AN225_ENGINE_Z) {
     const rel = Math.abs(z - AN225_FUSE_Z);
     const topY = wingBotY(rel) + 0.1;
@@ -1739,6 +1841,7 @@ export function createAn225() {
     const shell = buildNacelleShell({ plain: true });
     shell.scale.setScalar(AN225_ENGINE_SCALE);
     shell.position.set(AN225_ENGINE_X, 0, z);
+    shell.userData.baseX = AN225_ENGINE_X;
     const bandB = new THREE.Mesh(new THREE.CylinderGeometry(1.69, 1.69, 0.55, 48, 1, true).rotateZ(Math.PI / 2), blue);
     bandB.position.set(2.3, 0, 0);
     shell.add(bandB);
@@ -1824,6 +1927,85 @@ export function createAn225() {
     shells.push(shell);
   }
 
+  } else {
+    // v13: the model's own nacelles. Each non-hero engine becomes a shell
+    // group at its measured station (Noryx frame, so update()'s vibration
+    // and the airflow anchors line up); the fan mesh rides a spinner group
+    // so spin() turns it about the engine axis, and the reverser grille,
+    // start-up smoke and reverse mist are the same procedural add-ons the
+    // old shells wore.
+    const grilleMat = new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide });
+    for (let i = 1; i < model.stations.length; i++) {
+      const st = model.stations[i];
+      const shell = new THREE.Group();
+      shell.name = `an225-model-shell-${st.code}`;
+      shell.position.set(st.x, 0, st.z);
+      shell.userData.baseX = st.x;
+      group.add(shell);
+      // the engine's own meshes ride the shell, so the start-up shudder
+      // moves the whole nacelle together
+      for (const m of st.parts) shell.attach(m);
+      // the fan spins on its own spinner, centred on the fan
+      const rotor = new THREE.Group();
+      rotor.name = `an225-model-rotor-${st.code}`;
+      rotor.position.set(st.fan.x - st.x, st.fan.y, 0);
+      shell.add(rotor);
+      rotor.attach(st.parts.find((m) => m.name.endsWith('-Fan')));
+      shell.userData.rotor = rotor;
+      // reverser cascade grille: hidden until the sleeve slides back
+      const grille = new THREE.Mesh(
+        new THREE.CylinderGeometry(st.radius, st.radius, 0.7, 48, 1, true).rotateX(Math.PI / 2),
+        grilleMat
+      );
+      grille.position.set((st.exhaustX - st.x) * 0.5, 0, 0);
+      grille.visible = false;
+      shell.add(grille);
+      reverserGrilles.push(grille);
+      shell.userData.setReverse = (rev) => { grille.visible = rev > 0.02; };
+      // exhaust smoke puff, fired once when this engine starts
+      const puffMat = new THREE.MeshBasicMaterial({ color: '#cfd4d8', transparent: true, opacity: 0, depthWrite: false });
+      const puff = new THREE.Group();
+      const puffBalls = [];
+      const puffBases = [[0, 0, 0], [0.4, 0.25, 0.2], [0.3, -0.3, -0.25], [0.7, 0.1, -0.1], [0.5, 0.45, 0.35], [0.9, -0.2, 0.3]];
+      for (const [dx, dy, dz] of puffBases) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), puffMat);
+        ball.position.set(dx, dy, dz);
+        puff.add(ball);
+        puffBalls.push(ball);
+      }
+      puff.position.set(st.exhaustX - st.x + 0.6, 0, 0);
+      shell.add(puff);
+      smokePuffs.push({ g: puff, mat: puffMat, balls: puffBalls, bases: puffBases, t: -1 });
+      // forward spray in front of the intake while the reverser is open
+      const mistMat = new THREE.SpriteMaterial({ map: softTex, color: '#dfe6ea', transparent: true, opacity: 0, depthWrite: false });
+      const mist = new THREE.Group();
+      for (const [dx, dy, dz] of [[-1.4, 0, 0], [-1.9, 0.4, 0.3], [-1.9, -0.35, -0.3]]) {
+        const sp = new THREE.Sprite(mistMat);
+        sp.position.set(dx, dy, dz);
+        sp.scale.setScalar(1.4);
+        mist.add(sp);
+      }
+      shell.add(mist);
+      reverseMists.push({ mat: mistMat });
+      shells.push(shell);
+    }
+    // hide the model's own near-inboard nacelle: the lesson engine hangs
+    // there instead, on the model's own pylon (kept visible)
+    for (const m of model.heroHide) m.visible = false;
+    // the hero engine wears the same Antonov bands as the other five
+    const hs = model.heroStation;
+    const heroBandB = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.69 * AN225_ENGINE_SCALE, 1.69 * AN225_ENGINE_SCALE, 0.55 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), blue);
+    heroBandB.name = 'an225-hero-band-blue';
+    heroBandB.position.set(hs.x + 2.3 * AN225_ENGINE_SCALE, 0, hs.z);
+    group.add(heroBandB);
+    const heroBandY = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.7 * AN225_ENGINE_SCALE, 1.7 * AN225_ENGINE_SCALE, 0.14 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), yellow);
+    heroBandY.name = 'an225-hero-band-yellow';
+    heroBandY.position.set(hs.x + 2.68 * AN225_ENGINE_SCALE, 0, hs.z);
+    group.add(heroBandY);
+  }
+
   // ── Buran pylons: two streamlined mounts on the crown, aft of the wing,
   // where the space shuttle Buran was bolted on for its piggyback flights.
   // (Only the mounts — the shuttle itself is not modelled.) The front one
@@ -1855,6 +2037,7 @@ export function createAn225() {
   }
   group.add(buranPylons);
 
+  if (!useModel) {
   // ── twin tail: a high tailplane with a fin on each tip ──
   // v10: medidas del GLB — estabilizador de 30 m de envergadura (antes 22 m),
   // borde de ataque 22.9 en el centro y 33.2 en las puntas, borde de salida
@@ -1915,8 +2098,12 @@ export function createAn225() {
     group.add(cap);
   }
 
+  }
   // ── landing gear: 32 wheels — 4 on the nose, 14 on each main tandem bogie ──
-  const gear = new THREE.Group();
+  // v13: declared outside the branch — update() flexes the gear as cargo loads.
+  let gear = null;
+  if (!useModel) {
+  gear = new THREE.Group();
   gear.name = 'an225-gear';
   const rod = (a, b, r, m) => {
     const va = new THREE.Vector3(...a);
@@ -2032,6 +2219,14 @@ export function createAn225() {
   });
   gear.add(treads);
   group.add(gear);
+  } else {
+    // v13: the model's own 32-wheel gear, riding one group so update()'s
+    // load flex can settle it.
+    gear = new THREE.Group();
+    gear.name = 'an225-gear';
+    group.add(gear);
+    for (const m of model.gearMeshes) gear.attach(m);
+  }
 
   group.traverse((o) => {
     if (o.isMesh) {
@@ -2075,6 +2270,12 @@ export function createAn225() {
   return {
     group,
     shells,
+    /** true while the exterior is the real 3D model (v13), false for the procedural sculpt. */
+    model: useModel,
+    /** The lesson engine's station on the model (front-lip x, span z), or null. */
+    heroStation: useModel ? model.heroStation : null,
+    /** The six engine stations on the model (AN225_ENGINE_Z order), or null. */
+    modelStations: useModel ? model.stations : null,
     /** A point that rides with the aircraft (labels and hotspots use these). */
     anchor(at) {
       const o = new THREE.Object3D();
@@ -2203,7 +2404,7 @@ export function createAn225() {
         const f = startFactor[i];
         const vib = 4 * f * (1 - f);
         shells[i].position.y = 0.02 * Math.sin(clock * 43 + i * 1.7) * vib;
-        shells[i].position.x = AN225_ENGINE_X + 0.008 * Math.sin(clock * 57 + i * 2.3) * vib;
+        shells[i].position.x = (shells[i].userData.baseX ?? AN225_ENGINE_X) + 0.008 * Math.sin(clock * 57 + i * 2.3) * vib;
         const puff = smokePuffs[i];
         if (puff.t >= 0) {
           puff.t += dt;

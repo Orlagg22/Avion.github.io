@@ -160,7 +160,7 @@ export const AIRCRAFT_VIEWS = {
 // up stretched the fuselage into a tube and let the near wing loom over it.
 export const AN225_VIEWS = {
   overview: { pos: [-96, 12, 72], target: [0, 5, -13.5], fov: 30 },
-  wing: { pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
+  wing: { pos: [-38, 12, 64], target: [0, 5.5, -12], fov: 36 },
   cabin: { pos: [-72, 9, 12], target: [-37, 5, -13], fov: 32 },
   cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
   // all six engines in one frame, from the front and above: the fan faces
@@ -183,9 +183,9 @@ export const HOTSPOTS = [
 // The same markers, on the An-225 (`at` in An-225 coordinates).
 // The cargo and cockpit anchors sit well apart (12 m) so their pills never cover each other.
 export const AN225_HOTSPOTS = [
-  { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
-  { id: 'wing', label: 'Ala alta y tren', at: [2, 9.6, 12], view: 'wing' },
+  { id: 'engine', label: 'Motor', at: [-18.3, 0.5, -4], go: 'explore' },
+  { id: 'wing', label: 'Ala alta y tren', at: [3, 5.6, 11.5], view: 'wing' },
   { id: 'cabin', label: 'Bodega de carga', at: [-30, 5.5, -9.5], view: 'cabin' },
-  { id: 'cockpit', label: 'Cabina de vuelo', at: [-41.5, 8.6, -12], view: 'cockpit' },
-  { id: 'buran', label: 'Pilones del Buran', at: [16, 8.8, -13.5], view: 'overview' },
+  { id: 'cockpit', label: 'Cabina de vuelo', at: [-36, 7.2, -12], view: 'cockpit' },
+  { id: 'buran', label: 'Pilones del Buran', at: [14, 8.8, -13.5], view: 'overview' },
 ];

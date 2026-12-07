@@ -1,0 +1,5 @@
+Modelo 3D del Antonov An-225 usado en Noryx Studio:
+"Antonov AN-225 Mrija" para FlightGear, por Herbert Wagner (HerbyW),
+libreas de eagle, bajo licencia GNU General Public License v2.0.
+Fuente: https://github.com/HerbyW/AN-225-Mrija
+Licencia completa: COPYING en la raíz del proyecto.

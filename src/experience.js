@@ -7,6 +7,7 @@ import { loadLivery, applyLivery } from './scene/livery.js';
 import { buildEngine } from './scene/engine.js';
 import { createAircraft } from './scene/aircraft.js';
 import { createAn225, AN225_ENGINE_Z, AN225_ENGINE_SCALE } from './scene/an225.js';
+import { loadAn225Model } from './scene/an225Model.js';
 import { createGround } from './scene/ground.js';
 import { FUSE_Z, GROUND_Y, MAIN_GEAR, ENGINE_Z } from './scene/airframe.js';
 import { createAirflow } from './scene/airflow.js';
@@ -122,18 +123,34 @@ export async function createExperience(canvas, opts = {}) {
   // is selected. Until then every use below is guarded by `if (an225)`.
   let an225 = null;
   let airflowsAn225 = [];
+  // v13: the real 3D model (FlightGear An-225, GPLv2 — see MODELO-3D.md)
+  // loads in the background from the first paint, so it is usually ready
+  // before the idle build runs. If it is not (slow disk, first second),
+  // the An-225 builds procedural as in v12 — the page never waits on it.
+  let an225Model = null;
+  const an225ModelPromise = loadAn225Model()
+    .then((m) => { an225Model = m; return m; })
+    .catch((err) => {
+      console.warn('Modelo 3D del An-225 no disponible, uso el procedural:', err.message);
+      return null;
+    });
   const ensureAn225 = () => {
     if (an225) return an225;
-    an225 = createAn225();
+    an225 = createAn225({ model: an225Model });
     an225.group.visible = false;
     rig.add(an225.group);
     // the An-225's other five engines breathe on the same clock, too.
     // Their wakes are NEVER clipped: the lesson's cutaway plane (z <= -0.01 in
     // Aircraft mode) would erase the two near-side engines' streams entirely
     // and half of the hero's, so they looked dead while the far side ran.
-    airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z) => {
+    // v13: with the model, each wake sits at its measured station (the
+    // model's engines are staggered along the swept wing, and closer to
+    // the fuselage than the procedural shells were).
+    const stations = an225.modelStations;
+    airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z, i) => {
+      const s = stations ? stations[i + 1] : null;
       const m = createAirflow({ clipped: false });
-      m.position.set(ENGINE_X, 0, z);
+      m.position.set(s ? s.x : ENGINE_X, 0, s ? s.z : z);
       m.userData.noPick = true;
       m.layers.set(LAYER.OVERLAY);
       rig.add(m);
@@ -211,12 +228,19 @@ export async function createExperience(canvas, opts = {}) {
   // first paint is already up by then), so it is ready before the user
   // usually reaches it — without making the first paint wait for it.
   // requestIdleCallback falls back to a plain timeout where it is missing.
-  if (typeof requestIdleCallback === 'function') requestIdleCallback(() => ensureAn225(), { timeout: 4000 });
-  else setTimeout(ensureAn225, 1200);
+  const buildAn225Idle = () => {
+    // wait for the model, but never more than 2.5 s — after that the
+    // procedural build (v12) is the fallback and the page moves on
+    Promise.race([an225ModelPromise, new Promise((r) => setTimeout(r, 2500))]).then(ensureAn225);
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(buildAn225Idle, { timeout: 4000 });
+  else setTimeout(buildAn225Idle, 1200);
 
   let animTime = 0; // advances only while the scene is "playing": spin and glow freeze on pause
   let flowTime = 0; // the airflow's own clock, so the throttle can speed it up without a jump
   let heroAn225 = false; // whether the hero engine is currently shrunk/unclipped as the Mriya's
+  let heroModel = false; // whether the hero is parked on the model's inboard station
+  const heroBase = new THREE.Vector3(ENGINE_X, 0, 0); // the hero engine's rest position
   let focus = 8; // metres along the view axis that the lens is focused at
   const fx = { bang: 0, blow: 0, hot: 0, flow: 0, jet: 0, surge: 0, sparks: 0, torch: 0, burner: 0 };
   let shaking = false;
@@ -329,6 +353,19 @@ export async function createExperience(canvas, opts = {}) {
       airflow.material.clippingPlanes = isAn225 ? null : clipPlanes;
       airflow.material.needsUpdate = true; // the program has to be rebuilt without the clip
     }
+    // v13: with the model, the hero engine moves to the model's near
+    // inboard station — its fan lines up with the model's other five
+    // (the model's engines sit further forward and closer in than the
+    // procedural shells did, so the old station would float between two
+    // nacelles). Its wake moves with it.
+    const useModel = isAn225 && !!an225?.model;
+    if (useModel !== heroModel) {
+      heroModel = useModel;
+      const hs = useModel ? an225.heroStation : null;
+      heroBase.set(hs ? hs.x : ENGINE_X, 0, hs ? hs.z : 0);
+      engine.root.position.set(heroBase.x, 0, heroBase.z);
+      airflow.position.set(heroBase.x, 0, heroBase.z);
+    }
     aircraft.group.visible = v.aircraft && !isAn225;
     if (an225) an225.group.visible = v.aircraft && isAn225;
     aircraft.update(v, animTime);
@@ -405,9 +442,9 @@ export async function createExperience(canvas, opts = {}) {
     if (shake > 0.001 || shaking) {
       shaking = shake > 0.001;
       engine.root.position.set(
-        ENGINE_X + 0.03 * shake * Math.sin(animTime * 71),
+        heroBase.x + 0.03 * shake * Math.sin(animTime * 71),
         0.035 * shake * Math.sin(animTime * 83 + 1.3),
-        0.025 * shake * Math.sin(animTime * 97 + 2.1)
+        heroBase.z + 0.025 * shake * Math.sin(animTime * 97 + 2.1)
       );
     }
     env.update(animTime, camera);

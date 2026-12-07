@@ -112,9 +112,9 @@ const AN225_TOUR = [
   { label: 'Nariz y puerta de carga', view: 'cabin', pos: [-58, 7, 10], target: [-38, 5, -13.5], fov: 34, door: true },
   { label: 'Cabina de vuelo', view: 'cockpit', pos: [-35.5, 7.15, -13.5], target: [-44, 7, -13.5], fov: 42 },
   { label: 'Los seis motores D-18T', view: 'engines', pos: [-60, 36, 30], target: [-12, 2, -13], fov: 40 },
-  { label: 'Ala alta de 88.4 m', view: 'wing', pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
-  { label: 'Doble deriva', view: 'overview', pos: [62, 12, 34], target: [38, 11, -13.5], fov: 34 },
-  { label: 'Tren de 32 ruedas', view: 'wing', pos: [16, 1.2, 14], target: [7, -1, -9.5], fov: 40 },
+  { label: 'Ala alta de 88.4 m', view: 'wing', pos: [-38, 12, 64], target: [0, 5.5, -12], fov: 36 },
+  { label: 'Doble deriva', view: 'overview', pos: [62, 12, 34], target: [38, 12, 0], fov: 34 },
+  { label: 'Tren de 32 ruedas', view: 'wing', pos: [14, 1.5, 12], target: [-2, -1.5, -10.5], fov: 40 },
   { label: 'Bodega de carga', view: 'cabin', pos: [-18, 5.5, -13.5], target: [-30, 4, -13.5], fov: 44 },
   { label: 'Cubierta superior de la tripulación', view: 'cockpit', pos: [-31.5, 6.9, -13.5], target: [-27.5, 6.3, -13.5], fov: 46 },
 ];
