@@ -1,199 +1,205 @@
 {
- "language": "es",
- "note": "Narración en español (voz femenina Aria, es-MX) para que Orla la entienda; el texto original en inglés se mantiene en pantalla. Transcripción completa en NARRACIONES.md.",
- "segments": [
-  {
-   "file": "story-00-hero.mp3",
-   "id": "story-00",
-   "text": "Cómo funciona un motor a reacción. Aspirar, comprimir, explotar, expulsar. Desliza para desarmarlo.",
-   "title": "Portada — Cómo funciona un motor a reacción"
-  },
-  {
-   "file": "story-01.mp3",
-   "id": "story-01",
-   "text": "Un ventilador gigante, impulsado por un motor a reacción en su núcleo. Este es un turbofán. Casi todos los aviones de pasajeros que vuelan hoy cuelgan dos o cuatro de ellos bajo sus alas.",
-   "title": "Paso 01 — El motor"
-  },
-  {
-   "file": "story-02.mp3",
-   "id": "story-02",
-   "text": "Aire por delante, fuego en el medio, empuje por detrás. Córtalo por la mitad y el diseño es sencillo. Todo está ordenado en una sola línea, en el orden en que el aire lo encuentra.",
-   "title": "Paso 02 — Cortarlo en dos"
-  },
-  {
-   "file": "story-03.mp3",
-   "id": "story-03",
-   "text": "Un eje gira dentro del otro. El eje interior une el ventilador con la turbina del fondo. El exterior une el compresor principal con su propia turbina y gira unas cuatro veces más rápido.",
-   "title": "Paso 03 — Dos ejes"
-  },
-  {
-   "file": "story-04.mp3",
-   "id": "story-04",
-   "text": "Aspirar. El ventilador aspira una enorme masa de aire. Más de una tonelada por segundo en el despegue. La mayor parte nunca entra al núcleo: va por fuera, por el conducto de derivación, y produce la mayor parte del empuje.",
-   "title": "Paso 04 — Aspirar"
-  },
-  {
-   "file": "story-05.mp3",
-   "id": "story-05",
-   "text": "Comprimir. Anillo tras anillo de álabes compactan el aire hasta 40 veces. Al comprimirlo se calienta hasta unos 600 grados centígrados, antes de añadir combustible.",
-   "title": "Paso 05 — Comprimir"
-  },
-  {
-   "file": "story-06.mp3",
-   "id": "story-06",
-   "text": "Explotar. El combustible arde sin parar. El gas sale a más de 1500 grados. Eso es más caliente que el punto de fusión de los álabes de turbina que está a punto de golpear.",
-   "title": "Paso 06 — Explotar"
-  },
-  {
-   "file": "story-07.mp3",
-   "id": "story-07",
-   "text": "Expulsar. El gas caliente hace girar las turbinas y luego sale disparado por detrás. Los álabes sobreviven con aire de refrigeración y recubrimientos resistentes al calor. Las turbinas impulsan el compresor y el ventilador, así el motor se mantiene funcionando solo.",
-   "title": "Paso 07 — Expulsar"
-  },
-  {
-   "file": "story-08.mp3",
-   "id": "story-08",
-   "text": "Todo a la vez. Aspirar, comprimir, explotar, expulsar: todo ocurre al mismo tiempo. Desarma el motor y cada pieza tiene un trabajo en esa cadena. El empuje hacia atrás sobre el aire es un empuje hacia adelante sobre el avión.",
-   "title": "Paso 08 — Todo a la vez"
-  },
-  {
-   "file": "story-09.mp3",
-   "id": "story-09",
-   "text": "Más que empuje. Cuatro motores alimentan todo lo demás a bordo. Cada uno también gira un generador y una bomba hidráulica, y cede parte de su aire comprimido. Las luces, los controles, las ruedas y el aire de la cabina funcionan con eso.",
-   "title": "Paso 09 — Más que empuje"
-  },
-  {
-   "file": "story-10.mp3",
-   "id": "story-10",
-   "text": "El aire que respiras. El aire de la cabina viene de los compresores. Afuera hace unos 55 grados bajo cero y es demasiado fino para respirar. El aire que sale de los motores se enfría en la panza, se canaliza por el techo y sale por detrás justo al ritmo que mantiene la presión.",
-   "title": "Paso 10 — El aire que respiras"
-  },
-  {
-   "file": "story-11.mp3",
-   "id": "story-11",
-   "text": "Ruedas abajo. La presión hidráulica despliega diez ruedas contra el viento. Las bombas de los motores mantienen el aceite a unas 200 veces la presión atmosférica. Abre las puertas, baja las patas y las bloquea, en unos quince segundos.",
-   "title": "Paso 11 — Ruedas abajo"
-  },
-  {
-   "file": "story-12.mp3",
-   "id": "story-12",
-   "text": "Un ala diferente. Los slats y los flaps remodelan el ala para volar despacio. Un ala hecha para 900 kilómetros por hora no puede sostener el avión a velocidad de aterrizaje. Los slats se deslizan hacia adelante, los flaps hacia atrás y hacia abajo, y el ala se vuelve más grande y más curva.",
-   "title": "Paso 12 — Un ala diferente"
-  },
-  {
-   "file": "story-13.mp3",
-   "id": "story-13",
-   "text": "Aterrizaje. Unos 260 kilómetros por hora, sobre ocho neumáticos. Los motores están en ralentí. Las ruedas principales tocan primero, giran desde cero en una nube de humo, y luego se baja la nariz.",
-   "title": "Paso 13 — Aterrizaje"
-  },
-  {
-   "file": "story-14.mp3",
-   "id": "story-14",
-   "text": "Frenar. Los spoilers eliminan la sustentación y los inversores lanzan el aire hacia adelante. Los paneles se levantan en el ala para que el peso caiga sobre las ruedas y los frenos muerdan. Las carcasas de los motores se deslizan hacia atrás y el aire del ventilador se gira para empujar contra el movimiento.",
-   "title": "Paso 14 — Frenar"
-  },
-  {
-   "file": "story-15.mp3",
-   "id": "story-15",
-   "text": "A paso de peatón. Medio minuto de volar a rodar por la pista. Cada paso funcionó con energía tomada de los motores: aire, presión de aceite, electricidad y, al final, su empuje invertido.",
-   "title": "Paso 15 — A paso de peatón"
-  },
-  {
-   "file": "story-outro.mp3",
-   "id": "story-outro",
-   "text": "Ahora toma los controles. Mueve el acelerador, haz clic en cualquier pieza para leer sobre ella, viaja con una parcela de aire por el núcleo, vuelve a armar el motor o prepara el avión para aterrizar.",
-   "title": "Cierre — Ahora toma los controles"
-  },
-  {
-   "file": "story-making.mp3",
-   "id": "story-making",
-   "text": "Cómo se hizo. Todo empezó como una recreación de una demostración de treinta segundos y creció hasta ser un curso corto sobre cómo funciona un avión. Todo está dibujado en vivo en tu navegador: no hay video en esta página. El motor, el avión, la cabina y la pista se construyen con código al cargar la página.",
-   "title": "Cómo se hizo"
-  },
-  {
-   "file": "film-engine.mp3",
-   "id": "film-engine",
-   "text": "Un turbofán: un ventilador impulsado por un motor a reacción. Aire por delante, fuego en medio, empuje por detrás. Dos ejes, uno dentro del otro. Aspirar: el ventilador aspira aire. Comprimir: el aire se comprime cuarenta veces. Explotar: el combustible arde sin parar. Expulsar: el gas gira las turbinas y sale. Aspirar, comprimir, explotar, expulsar: todo a la vez, sin parar.",
-   "title": "Película 1 — El motor (30 s)"
-  },
-  {
-   "file": "film-aircraft.mp3",
-   "id": "film-aircraft",
-   "text": "Cuatro motores hacen más que empujar: alimentan todo a bordo. El aire que respiras sale de sus compresores y llega a la cabina. Sus bombas impulsan la hidráulica: ruedas abajo. Slats y flaps remodelan el ala para volar despacio y aterrizar. Aterrizaje, a unos 260 kilómetros por hora. Spoilers e inversores frenan el avión. De 260 kilómetros por hora a paso de peatón en medio minuto.",
-   "title": "Película 2 — El avión (32 s)"
-  },
-  {
-   "file": "part-inlet.mp3",
-   "id": "part-inlet",
-   "text": "Toma de aire. Guía el aire suavemente hacia el motor. El anillo liso del frente. Estabiliza el aire que entra para que el ventilador reciba un flujo uniforme, sin importar el ángulo del viento. Su revestimiento perforado absorbe el ruido del ventilador. Hecho de aluminio y compuesto de fibra de carbono, con un revestimiento de panal que absorbe el sonido.",
-   "title": "Parte — Toma de aire"
-  },
-  {
-   "file": "part-fan.mp3",
-   "id": "part-fan",
-   "text": "Ventilador. Aspira el aire y produce la mayor parte del empuje. Un anillo de álabes grandes y retorcidos. Funciona como una hélice dentro de un tubo, empujando una enorme masa de aire hacia atrás. Alrededor de nueve décimas de ese aire nunca entran al núcleo: salen directamente por detrás como empuje. Hecho de titanio, o de compuesto de fibra de carbono con bordes de ataque de titanio.",
-   "title": "Parte — Ventilador"
-  },
-  {
-   "file": "part-bypass.mp3",
-   "id": "part-bypass",
-   "text": "Conducto de derivación. Deja que la mayor parte del aire rodee el núcleo. El canal ancho alrededor del núcleo. El aire del ventilador lo atraviesa y sale por detrás, frío y bastante despacio. En un motor moderno, esta corriente produce la mayor parte del empuje y envuelve el chorro caliente del núcleo en aire más silencioso. Hecho de paneles compuestos y de aluminio.",
-   "title": "Parte — Conducto de derivación"
-  },
-  {
-   "file": "part-lpc.mp3",
-   "id": "part-lpc",
-   "text": "Compresor de baja presión. Da al aire del núcleo su primera compresión suave. La primera compresión. Unos pocos anillos de álabes pequeños, en el mismo eje que el ventilador, empiezan a comprimir el aire que entra al núcleo antes de llegar al compresor principal. Hecho de álabes y discos de aleación de titanio.",
-   "title": "Parte — Compresor de baja presión"
-  },
-  {
-   "file": "part-hpc.mp3",
-   "id": "part-hpc",
-   "text": "Compresor de alta presión. Comprime el aire unas 40 veces. La compresión principal. Cada anillo de álabes giratorios lanza el aire a un anillo de álabes fijos, que lo frenan y elevan su presión. Anillo tras anillo, el aire termina compactado unas 40 veces más que afuera, y caliente por la compresión. Hecho de titanio en la parte delantera más fría y aleaciones de níquel en la parte trasera caliente.",
-   "title": "Parte — Compresor de alta presión"
-  },
-  {
-   "file": "part-combustor.mp3",
-   "id": "part-combustor",
-   "text": "Cámara de combustión. Quema el combustible. Una cámara en forma de anillo donde el combustible se rocía en el aire comprimido y arde sin parar, como un soplete que nunca se apaga. Solo parte del aire arde. El resto corre por las paredes para evitar que se derritan y luego se mezcla para enfriar el gas para la turbina. Hecha de superaleaciones de níquel y cobalto con recubrimiento cerámico y miles de agujeros de refrigeración.",
-   "title": "Parte — Cámara de combustión"
-  },
-  {
-   "file": "part-hpt.mp3",
-   "id": "part-hpt",
-   "text": "Turbina de alta presión. La mueve el gas más caliente e impulsa el compresor de alta presión. La primera turbina que golpea el gas caliente. El gas la hace girar y ella impulsa el compresor de alta presión por el eje exterior. El gas aquí es más caliente que el punto de fusión de los álabes. Sobreviven porque el aire de refrigeración fluye por canales dentro de cada álabe. Hecha de superaleación de níquel monocristalina con recubrimiento cerámico.",
-   "title": "Parte — Turbina de alta presión"
-  },
-  {
-   "file": "part-lpt.mp3",
-   "id": "part-lpt",
-   "text": "Turbina de baja presión. Hace girar el gran ventilador delantero. Varias etapas de turbina más grandes y lentas. Toman la mayor parte de la energía que queda en el gas y la envían hacia adelante por el eje interior para girar el ventilador. Aquí es donde el ventilador obtiene su potencia. Hecha de aleaciones de níquel.",
-   "title": "Parte — Turbina de baja presión"
-  },
-  {
-   "file": "part-nozzle.mp3",
-   "id": "part-nozzle",
-   "text": "Tobera de escape. Acelera el gas caliente hasta convertirlo en un chorro. La salida estrecha del núcleo. Acelera el gas caliente hasta convertirlo en un chorro. En un motor de ventilador grande, este chorro caliente es la parte menor del empuje, alrededor de una quinta parte. Hecha de aleación de níquel resistente al calor o titanio.",
-   "title": "Parte — Tobera de escape"
-  },
-  {
-   "file": "part-lp-shaft.mp3",
-   "id": "part-lpShaft",
-   "text": "Eje de baja presión. Une la turbina trasera con el ventilador delantero. El eje interior largo. Recorre toda la longitud del núcleo, uniendo la turbina de baja presión trasera con el ventilador y el compresor de baja presión delanteros. Hecho de acero de alta resistencia.",
-   "title": "Parte — Eje de baja presión"
-  },
-  {
-   "file": "part-hp-shaft.mp3",
-   "id": "part-hpShaft",
-   "text": "Eje de alta presión. Une la turbina de alta presión con el compresor de alta presión. El eje exterior corto y hueco. Une la turbina de alta presión con el compresor de alta presión y gira unas cuatro veces más rápido que el eje interior que pasa por dentro. Los dos giran de forma independiente, cada uno a su mejor velocidad. Hecho de acero y aleación de níquel.",
-   "title": "Parte — Eje de alta presión"
-  },
-  {
-   "file": "an225.mp3",
-   "id": "an225",
-   "text": "Antonov An-225 Mriya: el avión más grande del mundo. Ucraniano, con seis motores, ochenta y cuatro metros de largo y casi noventa de envergadura. Su bodega de cuarenta y tres metros tragaba locomotoras y generadores, y llevó un transbordador espacial sobre el lomo. Solo se construyó uno, en mil novecientos ochenta y ocho, y fue destruido en dos mil veintidós en su base de Hostomel. Un gigante único, que ya no vuela.",
-   "title": "Antonov An-225 — el avión más grande del mundo"
-  }
- ],
- "voice": "avocado_v2:MAI_01"
+  "language": "es",
+  "note": "Narración en español (voz femenina Aria, es-MX) para que Orla la entienda; el texto original en inglés se mantiene en pantalla. Transcripción completa en NARRACIONES.md.",
+  "segments": [
+    {
+      "file": "story-00-hero.mp3",
+      "id": "story-00",
+      "text": "Cómo funciona un motor a reacción. Aspirar, comprimir, explotar, expulsar. Desliza para desarmarlo.",
+      "title": "Portada — Cómo funciona un motor a reacción"
+    },
+    {
+      "file": "story-01.mp3",
+      "id": "story-01",
+      "text": "Un ventilador gigante, impulsado por un motor a reacción en su núcleo. Este es un turbofán. Casi todos los aviones de pasajeros que vuelan hoy cuelgan dos o cuatro de ellos bajo sus alas.",
+      "title": "Paso 01 — El motor"
+    },
+    {
+      "file": "story-02.mp3",
+      "id": "story-02",
+      "text": "Aire por delante, fuego en el medio, empuje por detrás. Córtalo por la mitad y el diseño es sencillo. Todo está ordenado en una sola línea, en el orden en que el aire lo encuentra.",
+      "title": "Paso 02 — Cortarlo en dos"
+    },
+    {
+      "file": "story-03.mp3",
+      "id": "story-03",
+      "text": "Un eje gira dentro del otro. El eje interior une el ventilador con la turbina del fondo. El exterior une el compresor principal con su propia turbina y gira unas cuatro veces más rápido.",
+      "title": "Paso 03 — Dos ejes"
+    },
+    {
+      "file": "story-04.mp3",
+      "id": "story-04",
+      "text": "Aspirar. El ventilador aspira una enorme masa de aire. Más de una tonelada por segundo en el despegue. La mayor parte nunca entra al núcleo: va por fuera, por el conducto de derivación, y produce la mayor parte del empuje.",
+      "title": "Paso 04 — Aspirar"
+    },
+    {
+      "file": "story-05.mp3",
+      "id": "story-05",
+      "text": "Comprimir. Anillo tras anillo de álabes compactan el aire hasta 40 veces. Al comprimirlo se calienta hasta unos 600 grados centígrados, antes de añadir combustible.",
+      "title": "Paso 05 — Comprimir"
+    },
+    {
+      "file": "story-06.mp3",
+      "id": "story-06",
+      "text": "Explotar. El combustible arde sin parar. El gas sale a más de 1500 grados. Eso es más caliente que el punto de fusión de los álabes de turbina que está a punto de golpear.",
+      "title": "Paso 06 — Explotar"
+    },
+    {
+      "file": "story-07.mp3",
+      "id": "story-07",
+      "text": "Expulsar. El gas caliente hace girar las turbinas y luego sale disparado por detrás. Los álabes sobreviven con aire de refrigeración y recubrimientos resistentes al calor. Las turbinas impulsan el compresor y el ventilador, así el motor se mantiene funcionando solo.",
+      "title": "Paso 07 — Expulsar"
+    },
+    {
+      "file": "story-08.mp3",
+      "id": "story-08",
+      "text": "Todo a la vez. Aspirar, comprimir, explotar, expulsar: todo ocurre al mismo tiempo. Desarma el motor y cada pieza tiene un trabajo en esa cadena. El empuje hacia atrás sobre el aire es un empuje hacia adelante sobre el avión.",
+      "title": "Paso 08 — Todo a la vez"
+    },
+    {
+      "file": "story-09.mp3",
+      "id": "story-09",
+      "text": "Más que empuje. Cuatro motores alimentan todo lo demás a bordo. Cada uno también gira un generador y una bomba hidráulica, y cede parte de su aire comprimido. Las luces, los controles, las ruedas y el aire de la cabina funcionan con eso.",
+      "title": "Paso 09 — Más que empuje"
+    },
+    {
+      "file": "story-10.mp3",
+      "id": "story-10",
+      "text": "El aire que respiras. El aire de la cabina viene de los compresores. Afuera hace unos 55 grados bajo cero y es demasiado fino para respirar. El aire que sale de los motores se enfría en la panza, se canaliza por el techo y sale por detrás justo al ritmo que mantiene la presión.",
+      "title": "Paso 10 — El aire que respiras"
+    },
+    {
+      "file": "story-11.mp3",
+      "id": "story-11",
+      "text": "Ruedas abajo. La presión hidráulica despliega diez ruedas contra el viento. Las bombas de los motores mantienen el aceite a unas 200 veces la presión atmosférica. Abre las puertas, baja las patas y las bloquea, en unos quince segundos.",
+      "title": "Paso 11 — Ruedas abajo"
+    },
+    {
+      "file": "story-12.mp3",
+      "id": "story-12",
+      "text": "Un ala diferente. Los slats y los flaps remodelan el ala para volar despacio. Un ala hecha para 900 kilómetros por hora no puede sostener el avión a velocidad de aterrizaje. Los slats se deslizan hacia adelante, los flaps hacia atrás y hacia abajo, y el ala se vuelve más grande y más curva.",
+      "title": "Paso 12 — Un ala diferente"
+    },
+    {
+      "file": "story-13.mp3",
+      "id": "story-13",
+      "text": "Aterrizaje. Unos 260 kilómetros por hora, sobre ocho neumáticos. Los motores están en ralentí. Las ruedas principales tocan primero, giran desde cero en una nube de humo, y luego se baja la nariz.",
+      "title": "Paso 13 — Aterrizaje"
+    },
+    {
+      "file": "story-14.mp3",
+      "id": "story-14",
+      "text": "Frenar. Los spoilers eliminan la sustentación y los inversores lanzan el aire hacia adelante. Los paneles se levantan en el ala para que el peso caiga sobre las ruedas y los frenos muerdan. Las carcasas de los motores se deslizan hacia atrás y el aire del ventilador se gira para empujar contra el movimiento.",
+      "title": "Paso 14 — Frenar"
+    },
+    {
+      "file": "story-15.mp3",
+      "id": "story-15",
+      "text": "A paso de peatón. Medio minuto de volar a rodar por la pista. Cada paso funcionó con energía tomada de los motores: aire, presión de aceite, electricidad y, al final, su empuje invertido.",
+      "title": "Paso 15 — A paso de peatón"
+    },
+    {
+      "file": "story-outro.mp3",
+      "id": "story-outro",
+      "text": "Ahora toma los controles. Mueve el acelerador, haz clic en cualquier pieza para leer sobre ella, viaja con una parcela de aire por el núcleo, vuelve a armar el motor o prepara el avión para aterrizar.",
+      "title": "Cierre — Ahora toma los controles"
+    },
+    {
+      "file": "story-making.mp3",
+      "id": "story-making",
+      "text": "Cómo se hizo. Todo empezó como una recreación de una demostración de treinta segundos y creció hasta ser un curso corto sobre cómo funciona un avión. Todo está dibujado en vivo en tu navegador: no hay video en esta página. El motor, el avión, la cabina y la pista se construyen con código al cargar la página.",
+      "title": "Cómo se hizo"
+    },
+    {
+      "file": "film-engine.mp3",
+      "id": "film-engine",
+      "text": "Un turbofán: un ventilador impulsado por un motor a reacción. Aire por delante, fuego en medio, empuje por detrás. Dos ejes, uno dentro del otro. Aspirar: el ventilador aspira aire. Comprimir: el aire se comprime cuarenta veces. Explotar: el combustible arde sin parar. Expulsar: el gas gira las turbinas y sale. Aspirar, comprimir, explotar, expulsar: todo a la vez, sin parar.",
+      "title": "Película 1 — El motor (30 s)"
+    },
+    {
+      "file": "film-aircraft.mp3",
+      "id": "film-aircraft",
+      "text": "Cuatro motores hacen más que empujar: alimentan todo a bordo. El aire que respiras sale de sus compresores y llega a la cabina. Sus bombas impulsan la hidráulica: ruedas abajo. Slats y flaps remodelan el ala para volar despacio y aterrizar. Aterrizaje, a unos 260 kilómetros por hora. Spoilers e inversores frenan el avión. De 260 kilómetros por hora a paso de peatón en medio minuto.",
+      "title": "Película 2 — El avión (32 s)"
+    },
+    {
+      "file": "part-inlet.mp3",
+      "id": "part-inlet",
+      "text": "Toma de aire. Guía el aire suavemente hacia el motor. El anillo liso del frente. Estabiliza el aire que entra para que el ventilador reciba un flujo uniforme, sin importar el ángulo del viento. Su revestimiento perforado absorbe el ruido del ventilador. Hecho de aluminio y compuesto de fibra de carbono, con un revestimiento de panal que absorbe el sonido.",
+      "title": "Parte — Toma de aire"
+    },
+    {
+      "file": "part-fan.mp3",
+      "id": "part-fan",
+      "text": "Ventilador. Aspira el aire y produce la mayor parte del empuje. Un anillo de álabes grandes y retorcidos. Funciona como una hélice dentro de un tubo, empujando una enorme masa de aire hacia atrás. Alrededor de nueve décimas de ese aire nunca entran al núcleo: salen directamente por detrás como empuje. Hecho de titanio, o de compuesto de fibra de carbono con bordes de ataque de titanio.",
+      "title": "Parte — Ventilador"
+    },
+    {
+      "file": "part-bypass.mp3",
+      "id": "part-bypass",
+      "text": "Conducto de derivación. Deja que la mayor parte del aire rodee el núcleo. El canal ancho alrededor del núcleo. El aire del ventilador lo atraviesa y sale por detrás, frío y bastante despacio. En un motor moderno, esta corriente produce la mayor parte del empuje y envuelve el chorro caliente del núcleo en aire más silencioso. Hecho de paneles compuestos y de aluminio.",
+      "title": "Parte — Conducto de derivación"
+    },
+    {
+      "file": "part-lpc.mp3",
+      "id": "part-lpc",
+      "text": "Compresor de baja presión. Da al aire del núcleo su primera compresión suave. La primera compresión. Unos pocos anillos de álabes pequeños, en el mismo eje que el ventilador, empiezan a comprimir el aire que entra al núcleo antes de llegar al compresor principal. Hecho de álabes y discos de aleación de titanio.",
+      "title": "Parte — Compresor de baja presión"
+    },
+    {
+      "file": "part-hpc.mp3",
+      "id": "part-hpc",
+      "text": "Compresor de alta presión. Comprime el aire unas 40 veces. La compresión principal. Cada anillo de álabes giratorios lanza el aire a un anillo de álabes fijos, que lo frenan y elevan su presión. Anillo tras anillo, el aire termina compactado unas 40 veces más que afuera, y caliente por la compresión. Hecho de titanio en la parte delantera más fría y aleaciones de níquel en la parte trasera caliente.",
+      "title": "Parte — Compresor de alta presión"
+    },
+    {
+      "file": "part-combustor.mp3",
+      "id": "part-combustor",
+      "text": "Cámara de combustión. Quema el combustible. Una cámara en forma de anillo donde el combustible se rocía en el aire comprimido y arde sin parar, como un soplete que nunca se apaga. Solo parte del aire arde. El resto corre por las paredes para evitar que se derritan y luego se mezcla para enfriar el gas para la turbina. Hecha de superaleaciones de níquel y cobalto con recubrimiento cerámico y miles de agujeros de refrigeración.",
+      "title": "Parte — Cámara de combustión"
+    },
+    {
+      "file": "part-hpt.mp3",
+      "id": "part-hpt",
+      "text": "Turbina de alta presión. La mueve el gas más caliente e impulsa el compresor de alta presión. La primera turbina que golpea el gas caliente. El gas la hace girar y ella impulsa el compresor de alta presión por el eje exterior. El gas aquí es más caliente que el punto de fusión de los álabes. Sobreviven porque el aire de refrigeración fluye por canales dentro de cada álabe. Hecha de superaleación de níquel monocristalina con recubrimiento cerámico.",
+      "title": "Parte — Turbina de alta presión"
+    },
+    {
+      "file": "part-lpt.mp3",
+      "id": "part-lpt",
+      "text": "Turbina de baja presión. Hace girar el gran ventilador delantero. Varias etapas de turbina más grandes y lentas. Toman la mayor parte de la energía que queda en el gas y la envían hacia adelante por el eje interior para girar el ventilador. Aquí es donde el ventilador obtiene su potencia. Hecha de aleaciones de níquel.",
+      "title": "Parte — Turbina de baja presión"
+    },
+    {
+      "file": "part-nozzle.mp3",
+      "id": "part-nozzle",
+      "text": "Tobera de escape. Acelera el gas caliente hasta convertirlo en un chorro. La salida estrecha del núcleo. Acelera el gas caliente hasta convertirlo en un chorro. En un motor de ventilador grande, este chorro caliente es la parte menor del empuje, alrededor de una quinta parte. Hecha de aleación de níquel resistente al calor o titanio.",
+      "title": "Parte — Tobera de escape"
+    },
+    {
+      "file": "part-lp-shaft.mp3",
+      "id": "part-lpShaft",
+      "text": "Eje de baja presión. Une la turbina trasera con el ventilador delantero. El eje interior largo. Recorre toda la longitud del núcleo, uniendo la turbina de baja presión trasera con el ventilador y el compresor de baja presión delanteros. Hecho de acero de alta resistencia.",
+      "title": "Parte — Eje de baja presión"
+    },
+    {
+      "file": "part-hp-shaft.mp3",
+      "id": "part-hpShaft",
+      "text": "Eje de alta presión. Une la turbina de alta presión con el compresor de alta presión. El eje exterior corto y hueco. Une la turbina de alta presión con el compresor de alta presión y gira unas cuatro veces más rápido que el eje interior que pasa por dentro. Los dos giran de forma independiente, cada uno a su mejor velocidad. Hecho de acero y aleación de níquel.",
+      "title": "Parte — Eje de alta presión"
+    },
+    {
+      "file": "an225.mp3",
+      "id": "an225",
+      "text": "Antonov An-225 Mriya: el avión más grande del mundo. Ucraniano, con seis motores, ochenta y cuatro metros de largo y casi noventa de envergadura. Su bodega de cuarenta y tres metros tragaba locomotoras y generadores, y llevó un transbordador espacial sobre el lomo. Solo se construyó uno, en mil novecientos ochenta y ocho, y fue destruido en dos mil veintidós en su base de Hostomel. Un gigante único, que ya no vuela.",
+      "title": "Antonov An-225 — el avión más grande del mundo"
+    },
+    {
+      "id": "an225buran",
+      "file": "an225buran.mp3",
+      "title": "Antonov An-225 — los pilones del Buran",
+      "text": "Estos dos pilones son la razón por la que nació el Antonov An-225: sobre ellos se atornillaba el transbordador espacial Buran, como un avión llevando otro avión encima. Con el Buran sobre el lomo, el gigante pesaba más de quinientas toneladas, y por eso lleva doble deriva: para mantenerse recto entre las turbulencias del transbordador. Solo voló una vez con el Buran encima, en mil novecientos ochenta y nueve."
+    }
+  ],
+  "voice": "avocado_v2:MAI_01"
 }

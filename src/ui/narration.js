@@ -44,6 +44,7 @@ export const NARRATION_FILES = {
   'part-lpShaft': 'part-lp-shaft.mp3',
   'part-hpShaft': 'part-hp-shaft.mp3',
   'an225': 'an225.mp3',
+  'an225buran': 'an225buran.mp3',
 };
 
 export function createNarration({ onChange } = {}) {

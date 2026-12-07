@@ -302,5 +302,14 @@ export async function setupEnvironment(scene, renderer, { onChange } = {}) {
       uniforms.uTime.value = time;
       if (camera) sky.position.copy(camera.position);
     },
+    /** Swap the shadow map resolution (the old map is dropped so the new size takes effect). */
+    setShadowSize(s) {
+      if (sun.shadow.mapSize.x === s) return;
+      sun.shadow.mapSize.set(s, s);
+      if (sun.shadow.map) {
+        sun.shadow.map.dispose();
+        sun.shadow.map = null;
+      }
+    },
   };
 }

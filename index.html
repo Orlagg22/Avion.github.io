@@ -126,6 +126,7 @@
           <label class="check"><input id="ctl-labels" type="checkbox" checked /> Etiquetas</label>
           <label class="check"><input id="ctl-aircraft" type="checkbox" checked /> Avión</label>
           <label class="check"><input id="ctl-bloom" type="checkbox" checked /> Brillo</label>
+          <label class="check"><input id="ctl-realistic" type="checkbox" checked /> Realista</label>
           <label class="check"><input id="ctl-graph" type="checkbox" /> Gráfica</label>
           <label class="check"><input id="ctl-figure" type="checkbox" /> Figura de escala</label>
         </div>
@@ -260,6 +261,9 @@
           <div><dt>Ruedas</dt><dd>32</dd></div>
         </dl>
         <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
+        <button id="ac-an225-start" class="btn dark wide">▶ Arrancar motores</button>
+        <button class="btn dark wide ac-rear-door-btn">Abrir la puerta trasera</button>
+        <button id="ac-an225-tour" class="btn dark wide">▶ Recorrido guiado del An-225</button>
         <h4>Detalles</h4>
         <div class="an225-details">
           <button class="btn dark" data-view="cabin" data-door="1">Puerta de carga</button>
@@ -267,6 +271,8 @@
           <button class="btn dark" data-view="cockpit">Cabina</button>
           <button class="btn dark" data-view="wing">Tren de 32 ruedas</button>
         </div>
+        <div class="chips" data-cards="buran"></div>
+        <div id="ac-an225buran-narrate"></div>
         <table class="compare-mini">
           <caption>Cuatrimotor vs. An-225</caption>
           <thead><tr><th></th><th>Cuatrimotor</th><th>An-225</th></tr></thead>
@@ -301,6 +307,10 @@
     <section data-for="wing" data-aircraft="an225" hidden>
       <h3>Ala alta y tren de aterrizaje</h3>
       <p class="fine">El ala va montada sobre el fuselaje, y bajo ella cuelgan los seis motores. El tren no se repliega en esta vista: 32 ruedas en tándem reparten las 640 toneladas sobre la pista.</p>
+      <label>Slats y flaps <output id="ac-flaps-an225-out">Arriba</output>
+        <input id="ac-flaps-an225" type="range" min="0" max="100" step="1" value="0" />
+      </label>
+      <label class="check"><input id="ac-spoilers-an225" type="checkbox" /> Spoilers</label>
       <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
       <div class="chips" data-cards="an225cargo"></div>
     </section>
@@ -316,6 +326,8 @@
       <h3>Bodega de carga</h3>
       <p class="fine">La nariz entera se levanta hacia arriba y la carga entra por delante, por una rampa. Dentro caben 43 metros de bodega: locomotoras, generadores y turbinas enteras.</p>
       <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
+      <button class="btn dark wide ac-rear-door-btn">Abrir la puerta trasera</button>
+      <button id="ac-crane" class="btn dark wide">Mover la grúa</button>
       <div class="chips" data-cards="an225cargo"></div>
     </section>
     <section data-for="cockpit" hidden>
@@ -327,6 +339,12 @@
 
   <!-- markers on the whole-aircraft view: each one opens a closer look -->
   <div id="hotspots"></div>
+
+  <!-- the An-225 guided tour: which stop the camera is on, and how to leave -->
+  <div id="an225-tour" hidden>
+    <span id="an225-tour-label"></span>
+    <button id="an225-tour-exit" class="btn dark">Salir del tour</button>
+  </div>
 
   <section id="graph" class="glass" hidden aria-label="Presión, temperatura y velocidad a lo largo del motor"></section>
 

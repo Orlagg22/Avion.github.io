@@ -146,8 +146,16 @@ export const LABELS = [
     sub: () => 'Tres bajo cada ala · 23 toneladas de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
   },
   {
-    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 7.4, 12], off: [-190, -70], title: 'Ala alta',
+    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 9.6, 12], off: [-190, -70], title: 'Ala alta',
     sub: () => 'Montada sobre el fuselaje · 88.4 m de envergadura', when: (s) => on(s, 'overview', 'wing'),
+  },
+  {
+    id: 'm-buran', set: 'an225', part: 'an225', at: [10, 8.9, -13.5], off: [130, -80], title: 'Pilones del Buran',
+    sub: () => 'Aquí iba el transbordador espacial Buran', when: (s) => on(s, 'overview'),
+  },
+  {
+    id: 'm-rear', set: 'an225', part: 'an225', at: [33, 5.6, -13.5], off: [130, 40], title: 'Puerta de carga trasera',
+    sub: () => 'También se cargaba por detrás, con rampa', when: (s) => on(s, 'overview', 'cabin'),
   },
   {
     id: 'm-tail', set: 'an225', part: 'an225', at: [38, 12.5, -3.5], off: [140, -60], title: 'Doble deriva',

@@ -68,6 +68,9 @@ const plane = {
   view: 'overview', // 'overview' | 'wing' | 'cabin' | 'cockpit' | 'engines'
   aircraft: 'quad', // 'quad' | 'an225': which aircraft is on screen
   door: false, // the An-225's nose visor, open or shut
+  rearDoor: false, // the An-225's rear cargo door, open or shut
+  crane: false, // the An-225's overhead crane: false parked aft, true forward
+  an225Start: false, // the An-225's engines: false off, true started
   air: true, hyd: true, elec: true, // which system lines are drawn
   gear: false, flaps: 0, ground: false, spoilers: false, reverse: false,
   cut: 1, flow: true, // the cabin: how far the skin is opened, and whether the air is shown
@@ -77,12 +80,54 @@ const currentAircraftViews = () => (plane.aircraft === 'an225' ? AN225_VIEWS : A
 /** Switch aircraft everywhere: both panels, the scene and the address. */
 function setAircraft(id) {
   if (id !== 'quad' && id !== 'an225') return;
+  stopAn225Tour();
   plane.aircraft = id;
   planePanel.sync();
   panel.sync();
   if (mode === 'aircraft') flyTo(currentAircraftViews()[plane.view], { dur: 1.4 });
   syncAddress();
 }
+
+// ───────────── the An-225 guided tour ─────────────
+// A slow lap around the Mriya: each stop flies the camera in, waits, and moves
+// on. The user keeps the orbit controls between stops, and can leave at any
+// time (the button, Escape, a view button, "Restablecer vista" or a mode tab).
+const AN225_TOUR = [
+  { label: 'Nariz y puerta de carga', view: 'cabin', pos: [-58, 7, 10], target: [-38, 5, -13.5], fov: 34, door: true },
+  { label: 'Cabina de vuelo', view: 'cockpit', pos: [-35.5, 7.15, -13.5], target: [-44, 7, -13.5], fov: 42 },
+  { label: 'Los seis motores D-18T', view: 'engines', pos: [-52, 7, 58], target: [-6, 1, -13], fov: 40 },
+  { label: 'Ala alta de 88.4 m', view: 'wing', pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
+  { label: 'Doble deriva', view: 'overview', pos: [62, 12, 34], target: [38, 11, -13.5], fov: 34 },
+  { label: 'Tren de 32 ruedas', view: 'wing', pos: [16, 1.2, 14], target: [7, -1, -9.5], fov: 40 },
+  { label: 'Bodega de carga', view: 'cabin', pos: [-18, 5.5, -13.5], target: [-30, 4, -13.5], fov: 44 },
+  { label: 'Cubierta superior de la tripulación', view: 'cockpit', pos: [-31.5, 6.9, -13.5], target: [-27.5, 6.3, -13.5], fov: 46 },
+];
+const TOUR_DWELL = 6; // seconds on each stop, after the camera flight lands
+let an225Tour = null; // { idx, t }
+function goAn225Stop(i) {
+  const s = AN225_TOUR[i];
+  an225Tour.idx = i;
+  an225Tour.t = 0;
+  $('an225-tour-label').textContent = `${i + 1} / ${AN225_TOUR.length} · ${s.label}`;
+  plane.view = s.view;
+  if (s.door != null) plane.door = s.door;
+  planePanel.sync();
+  syncCockpit();
+  flyTo({ pos: s.pos, target: s.target, fov: s.fov }, { dur: 2.4 });
+}
+function startAn225Tour() {
+  if (mode !== 'aircraft') setMode('aircraft');
+  if (plane.aircraft !== 'an225') setAircraft('an225');
+  an225Tour = { idx: 0, t: 0 };
+  $('an225-tour').hidden = false;
+  goAn225Stop(0);
+}
+function stopAn225Tour() {
+  if (!an225Tour) return;
+  an225Tour = null;
+  $('an225-tour').hidden = true;
+}
+$('an225-tour-exit')?.addEventListener('click', stopAn225Tour);
 
 // which part glows for which word of the cycle
 const GLOW_PHASE = { fan: 'suck', lpCompressor: 'suck', hpCompressor: 'squeeze', combustor: 'bang', hpTurbine: 'blow', lpTurbine: 'blow' };
@@ -478,6 +523,7 @@ const planePanel = createPlane({
     if (what === 'flaps' && plane.flaps > 0.95) log.mark('flaps');
     if (what === 'ground' && plane.ground) log.mark('runway');
     if (what !== 'view') return;
+    stopAn225Tour(); // the user took the camera: the tour ends
     if (plane.view === 'cabin') log.mark('cabin');
     clearSelection();
     flyTo(currentAircraftViews()[plane.view], { dur: 1.4 });
@@ -485,6 +531,7 @@ const planePanel = createPlane({
   },
   onCard: openCard,
   onGo: (m) => setMode(m),
+  onTour: startAn225Tour,
   onLand() {
     // the landing is the second half of the aircraft film
     setFilm('aircraft');
@@ -565,6 +612,7 @@ function setMode(next) {
   if (ride.state.active) ride.stop(true);
   if (from === 'play') play.exit();
   if (from === 'story') story.exit();
+  stopAn225Tour();
   clearSelection();
   hideEndCard();
   compare.hide();
@@ -663,6 +711,7 @@ const engineControls = createEngineControls({
   onFigure: (v) => (settings.figure = v),
   onResetView() {
     if (ride.state.active) ride.stop(true);
+    stopAn225Tour();
     clearSelection();
     if (mode === 'tour') transport.setFollow(true);
     else if (mode === 'explore') flyTo(VIEWS.explore);
@@ -702,10 +751,23 @@ qualityBtns.forEach((b) =>
   })
 );
 
+// Realista / Rendimiento: soft shadows + 4K shadow map on the An-225 wide view
+// when on, the previous shadow setup when off. On by default.
+const realisticBox = $('ctl-realistic');
+realisticBox?.addEventListener('change', () => {
+  xp.setRealistic(realisticBox.checked);
+  showToast(
+    realisticBox.checked
+      ? 'Realista: sombras suaves y reflejos al máximo.'
+      : 'Rendimiento: sombras como antes, más ligero.'
+  );
+});
+
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (ride.state.active) ride.stop();
   else if (focusId) clearSelection();
+  else if (an225Tour) stopAn225Tour();
 });
 
 // A: switch aircraft (Aircraft and Explore modes). Free: the story uses N and the
@@ -958,8 +1020,10 @@ function aircraftFrame(dt) {
   view.rolled = 0;
   view.smoke = null;
 
-  // the engines
-  spool = approach(spool, deck ? Math.abs(lever) * (lever < 0 ? 0.75 : 1) : view.reverse > 0.5 ? 0.55 : st.ground ? 0.08 : 0.5, dt, 1.1);
+  // the engines: the An-225's hero engine idles at windmill speed until its
+  // "Arrancar motores" is pressed, then spools up with the other five
+  const an225Off = st.aircraft === 'an225' && !st.an225Start;
+  spool = approach(spool, deck ? Math.abs(lever) * (lever < 0 ? 0.75 : 1) : view.reverse > 0.5 ? 0.55 : (st.ground || an225Off) ? 0.08 : 0.5, dt, 1.1);
   engineNow = engineAt(spool, { reverse: view.reverse });
   view.flow = approach(view.flow, deck ? 0.5 + 0.5 * spool : 0.3 + 0.5 * view.reverse, dt, 3);
   view.hot = approach(view.hot, 0.3 + 0.7 * spool, dt, 2);
@@ -1115,6 +1179,17 @@ function tick(dt) {
   else if (mode === 'explore') exploreFrame(dt);
   else if (mode === 'aircraft') aircraftFrame(dt);
   else playFrame(dt);
+  // the An-225 tour: dwell on each stop, then fly to the next one
+  if (an225Tour && mode === 'aircraft') {
+    an225Tour.t += dt;
+    if (an225Tour.t > TOUR_DWELL && !fly) {
+      const n = an225Tour.idx + 1;
+      if (n >= AN225_TOUR.length) {
+        stopAn225Tour();
+        flyTo(currentAircraftViews().overview, { dur: 1.6 });
+      } else goAn225Stop(n);
+    }
+  }
   syncFlight(script);
   if (cockpit.visible) {
     const sim = mode === 'play' && play.out.sim;
@@ -1134,6 +1209,11 @@ function tick(dt) {
   // the story and the films always fly the quadjet; the Mriya lives in Aircraft / Explore
   view.aircraftModel = mode === 'story' || mode === 'tour' ? 'quad' : plane.aircraft;
   view.door = plane.door ? 1 : 0;
+  view.rearDoor = plane.rearDoor ? 1 : 0;
+  view.crane = plane.crane ? 0 : 1; // the crane parks aft (1) until it is sent forward (0)
+  // the An-225's shells only run in Aircraft mode after "Arrancar motores";
+  // everywhere else they follow the throttle like they always did
+  view.an225Running = mode === 'aircraft' ? plane.an225Start : true;
   // the build game gets a clear workbench: no aircraft behind the pieces
   view.aircraft = settings.aircraft && !(mode === 'play' && play.out.game === 'build');
   view.bloomOn = settings.bloom;

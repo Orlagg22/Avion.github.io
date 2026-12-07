@@ -117,7 +117,7 @@ export const AIRCRAFT_PARTS = [
     id: 'an225cargo',
     name: 'Bodega de carga del An-225',
     what:
-      'La bodega del avión más grande del mundo: 43 metros de largo, 6.4 de ancho y 4.4 de alto, con 1300 metros cúbicos. Entraban locomotoras, generadores gigantes y turbinas enteras. Se cargaba por delante: toda la nariz, el visor, se levantaba hacia arriba y la carga entraba por una rampa. Podía llevar 250 toneladas dentro, y hasta 200 más sobre el lomo, como el transbordador espacial Buran.',
+      'La bodega del avión más grande del mundo: 43 metros de largo, 6.4 de ancho y 4.4 de alto, con 1300 metros cúbicos. Entraban locomotoras, generadores gigantes y turbinas enteras. Se cargaba por delante: toda la nariz, el visor, se levantaba hacia arriba y la carga entraba por una rampa. También se cargaba por detrás: el cono de cola se abría hacia arriba con su propia rampa. Dentro, una grúa cenital recorría la bodega sobre rieles para mover la carga. Podía llevar 250 toneladas dentro, y hasta 200 más sobre el lomo, como el transbordador espacial Buran.',
     stats: [
       ['Bodega', '43 m × 6.4 m × 4.4 m'],
       ['Volumen', '1300 m³'],
@@ -125,6 +125,19 @@ export const AIRCRAFT_PARTS = [
       ['Carga sobre el lomo', 'hasta 200 toneladas'],
     ],
     poweredBy: 'Seis motores D-18T: sin ellos no hay 640 toneladas en el aire.',
+  },
+  {
+    id: 'buran',
+    name: 'Pilones del Buran',
+    what:
+      'El An-225 nació para llevar el transbordador espacial Buran sobre el lomo, como un avión que lleva otro avión encima. El Buran se atornillaba a dos pilones sobre el fuselaje, detrás del ala, y volaba ahí fuera, sin carenado, a 850 km/h. Con el Buran encima el avión pesaba más de 500 toneladas y necesitaba la doble deriva para mantenerse recto entre las turbulencias del transbordador. Solo se hizo un vuelo con el Buran encima, en 1989.',
+    stats: [
+      ['Carga sobre el lomo', 'hasta 200 toneladas'],
+      ['Buran', '36 m de largo · 105 toneladas'],
+      ['Vuelo con el Buran encima', '1989'],
+      ['Deriva', 'doble, para la estela del Buran'],
+    ],
+    poweredBy: 'Seis motores D-18T: el Buran encima añadía peso y resistencia, y había que compensarlo con empuje.',
   },
 ];
 
@@ -143,16 +156,15 @@ export const AIRCRAFT_VIEWS = {
 // The same five views, reframed for the An-225: 84 m long, 88.4 m of span, 18.1 m tall.
 // `cabin` looks at the nose visor and the cargo hold instead of the passenger cabin.
 // `cockpit` sits inside the flight deck hump, looking forward through the windshield.
+// v8: longer lenses, camera further back and higher — v7's wide lens from close
+// up stretched the fuselage into a tube and let the near wing loom over it.
 export const AN225_VIEWS = {
-  // v7: lateral three-quarter from front-left, slightly from BELOW, like the
-  // Leipzig photo — the whole plane in frame, stripe side, engines and gear
-  // visible. The old overview was nearly top-down and the wing hid the fuselage.
-  overview: { pos: [-66, 3, 46], target: [0, 4.5, -13.5], fov: 38 },
-  wing: { pos: [-32, 6, 50], target: [0, 3, -10], fov: 42 },
-  cabin: { pos: [-60, 8, 8], target: [-37, 4.5, -13], fov: 38 },
+  overview: { pos: [-96, 12, 72], target: [0, 5, -13.5], fov: 30 },
+  wing: { pos: [-38, 12, 64], target: [0, 7, -12], fov: 36 },
+  cabin: { pos: [-72, 9, 12], target: [-37, 5, -13], fov: 32 },
   cockpit: { pos: [-35.5, 7.15, -13.5], target: [-44, 7.0, -13.5], fov: 42 },
   // all six engines in one frame, from the front and the near side
-  engines: { pos: [-40, 5, 44], target: [-6, 1, -13], fov: 48 }, // v7: pulled back, all six engines + nose clear of the panel
+  engines: { pos: [-52, 7, 58], target: [-6, 1, -13], fov: 40 },
 };
 
 // Markers on the whole-aircraft view. `at` is in aircraft coordinates.
@@ -167,7 +179,8 @@ export const HOTSPOTS = [
 // The cargo and cockpit anchors sit well apart (12 m) so their pills never cover each other.
 export const AN225_HOTSPOTS = [
   { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
-  { id: 'wing', label: 'Ala alta y tren', at: [2, 7.4, 12], view: 'wing' },
+  { id: 'wing', label: 'Ala alta y tren', at: [2, 9.6, 12], view: 'wing' },
   { id: 'cabin', label: 'Bodega de carga', at: [-30, 5.5, -9.5], view: 'cabin' },
   { id: 'cockpit', label: 'Cabina de vuelo', at: [-41.5, 8.6, -12], view: 'cockpit' },
+  { id: 'buran', label: 'Pilones del Buran', at: [16, 8.8, -13.5], view: 'overview' },
 ];

@@ -44,6 +44,7 @@ Los audios están en `public/narration/` y se generan con `python3 generate-narr
 | Parte — Eje de baja presión | `public/narration/part-lp-shaft.mp3` | 18.8 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Parte — Eje de alta presión | `public/narration/part-hp-shaft.mp3` | 25.2 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Antonov An-225 — el avión más grande del mundo | `public/narration/an225.mp3` | 29.6 s | Botón 🔊 Escuchar de la ficha del An-225 (modo Avión) |
+| Antonov An-225 — los pilones del Buran | `public/narration/an225buran.mp3` | 29.1 s | Botón 🔊 Escuchar: el Buran, junto a la ficha de los pilones (modo Avión, v8) |
 
 ## Transcripción en español (lo que dice cada audio)
 
@@ -236,3 +237,7 @@ Texto original en inglés (en pantalla / en el código): HP shaft — links the 
 ### Antonov An-225 — el avión más grande del mundo — `an225.mp3` (29.6 s)
 
 > Antonov An-225 Mriya: el avión más grande del mundo. Ucraniano, con seis motores, ochenta y cuatro metros de largo y casi noventa de envergadura. Su bodega de cuarenta y tres metros tragaba locomotoras y generadores, y llevó un transbordador espacial sobre el lomo. Solo se construyó uno, en mil novecientos ochenta y ocho, y fue destruido en dos mil veintidós en su base de Hostomel. Un gigante único, que ya no vuela.
+
+### Antonov An-225 — los pilones del Buran — `an225buran.mp3` (29.1 s)
+
+> Estos dos pilones son la razón por la que nació el Antonov An-225: sobre ellos se atornillaba el transbordador espacial Buran, como un avión llevando otro avión encima. Con el Buran sobre el lomo, el gigante pesaba más de quinientas toneladas, y por eso lleva doble deriva: para mantenerse recto entre las turbulencias del transbordador. Solo voló una vez con el Buran encima, en mil novecientos ochenta y nueve.

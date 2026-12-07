@@ -23,13 +23,24 @@ export const AN225_ENGINE_Z = [0, 8.5, 17, -27, -35.5, -44];
 // x of the nacelle front lip, same as the hero engine
 export const AN225_ENGINE_X = -3.2;
 
+const FUSE_R = 3.5; // fuselage radius: 7.0 m diameter, the real An-225's.
+ // v7 had 3.2 m (6.4 m): too thin for an 84 m tube — length/diameter was 13.1,
+ // the real one is 12.0, and the nose read as a stretched pipe.
 const FUSE_KEYS = [
-  [-42, 0], [-41.7, 1.25], [-40.8, 2.05], [-39.3, 2.65], [-37.5, 3.0], [-35, 3.1], [-30, 3.2],
-  [28, 3.2], [34, 3.0], [38.5, 2.3], [41, 1.2], [42, 0],
+  // v10: perfil medido del GLB de FlightGear (HerbyW, GPLv2) y de la foto
+  // de Leipzig. El morro se afina mas despacio (radio 1.88 a 5.6 m del
+  // morro, no 3.28) y el cono de cola empieza a estrecharse a x=+14, no
+  // a +28: el tubo termina en x=+37 y la longitud total (84 m) la dan
+  // las derivas, como en el avion real. Radios del GLB reescalados a
+  // los 7.0 m de diametro del tubo.
+  [-42, 0], [-40.5, 0.9], [-39, 1.35], [-37.5, 1.7], [-36.4, 1.88], [-34, 3.2], [-32.3, 3.49], [-30, 3.5],
+  [14, 3.5], [17, 3.36], [21, 2.91], [25, 2.28], [29, 1.64], [33, 1.19], [37, 0],
 ];
 const FUSE = new THREE.CatmullRomCurve3(FUSE_KEYS.map(([x, r]) => new THREE.Vector3(x, r, 0)), false, 'centripetal')
   .getPoints(140)
-  .map((p) => [p.x, Math.max(0, p.y)]);
+  // the spline can bulge a hair past the keys between stations: clamp it,
+  // or the fuselage comes out fatter than the 7.0 m it is meant to be
+  .map((p) => [p.x, Math.min(FUSE_R, Math.max(0, p.y))]);
 const fuseR = (x) => sampleCurve(FUSE, x);
 
 function extrudeShape(points, depth, bevel = 0.08) {
@@ -43,14 +54,23 @@ function mat(color, roughness = 0.5, metalness = 0.05, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 }
 
-/** A canvas texture drawn in code — no external images. */
-function canvasTex(w, h, draw) {
+/** Painted metal with a clearcoat topcoat: the gloss you see on a real airframe. */
+function phys(color, roughness = 0.35, metalness = 0.05, extra = {}) {
+  return new THREE.MeshPhysicalMaterial({
+    color, roughness, metalness,
+    clearcoat: 0.5, clearcoatRoughness: 0.15, envMapIntensity: 1.0, ...extra,
+  });
+}
+
+/** A canvas texture drawn in code — no external images.
+ * `linear` leaves the colour space alone: roughness maps are data, not colour. */
+function canvasTex(w, h, draw, linear = false) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
+  if (!linear) t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
 }
@@ -258,6 +278,288 @@ function crateLabel(text) {
   });
 }
 
+/** Deterministic random, so the skin looks the same on every load. */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Fuselage skin: white topcoat with a slightly different tone per panel,
+ * fine frame rings, longitudinal seams, rivets, light grime and stencils.
+ * The tube's lathe UVs put the outer skin in v 0..0.5 (canvas bottom half);
+ * the top half is the inner wall, kept plain dark. Returns { map, rough }
+ * (rough is linear: its grey level IS the roughness).
+ */
+function fuselageSkinTexture() {
+  const R = rng(225);
+  const map = canvasTex(2048, 1024, (g, w, h) => {
+    g.fillStyle = '#e9ebec';
+    g.fillRect(0, 0, w, h);
+    // inner wall: plain dark grey (top half of the canvas)
+    g.fillStyle = '#3a3f45';
+    g.fillRect(0, 0, w, h / 2);
+    const y0 = h / 2, y1 = h;
+    // one panel ≈ 1.5 m along the fuselage (67 m over 512 px) × ~1 m around (22 m over 2048 px)
+    const px = w / 22, py = (y1 - y0) / 45;
+    for (let r = 0; r < 45; r++) {
+      for (let c = 0; c < 22; c++) {
+        const v = (R() - 0.5) * 0.09;
+        g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(120,128,135,${-v})`;
+        g.fillRect(c * px, y0 + r * py, px, py);
+      }
+    }
+    // frame rings (every 1.5 m) and longitudinal seams
+    g.strokeStyle = 'rgba(70,76,82,0.5)';
+    g.lineWidth = 1.2;
+    for (let r = 0; r <= 45; r++) {
+      const y = y0 + r * py;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
+    g.strokeStyle = 'rgba(70,76,82,0.35)';
+    for (let c = 0; c <= 22; c++) {
+      const x = c * px;
+      g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke();
+    }
+    // rivets along the rings
+    g.fillStyle = 'rgba(70,76,82,0.5)';
+    for (let r = 0; r < 45; r++) {
+      const y = y0 + (r + 0.5) * py;
+      for (let x = 7; x < w; x += 14) g.fillRect(x, y - 1, 2, 2);
+    }
+    // light grime: streaks running aft, heavier on the belly (u 0.25 → x 512)
+    for (let i = 0; i < 26; i++) {
+      const x = R() * w;
+      const y = y0 + R() * (y1 - y0) * 0.7;
+      const len = 40 + R() * 110;
+      const grad = g.createLinearGradient(0, y, 0, y + len);
+      grad.addColorStop(0, `rgba(52,48,42,${0.05 + R() * 0.08})`);
+      grad.addColorStop(1, 'rgba(52,48,42,0)');
+      g.fillStyle = grad;
+      g.fillRect(x, y, 3 + R() * 6, len);
+    }
+    g.fillStyle = 'rgba(52,48,42,0.06)';
+    g.fillRect(430, y0, 170, y1 - y0);
+    // stencils: NO STEP on the crown by the wing root, JET A-1 on both sides
+    g.fillStyle = 'rgba(31,79,163,0.85)';
+    g.font = '700 30px Inter, Arial, sans-serif';
+    g.textAlign = 'center';
+    g.save();
+    g.translate(1536, 772); g.rotate(-Math.PI / 2);
+    g.fillText('NO STEP', 0, 0);
+    g.restore();
+    g.save();
+    g.translate(1741, 757); g.rotate(-Math.PI / 2);
+    g.fillText('JET A-1', 0, 0);
+    g.restore();
+    g.save();
+    g.translate(307, 757); g.rotate(-Math.PI / 2);
+    g.fillText('JET A-1', 0, 0);
+    g.restore();
+  });
+  const rough = canvasTex(1024, 512, (g, w, h) => {
+    g.fillStyle = 'rgb(100,100,100)';
+    g.fillRect(0, 0, w, h);
+    const y0 = h / 2;
+    for (let r = 0; r < 45; r++) {
+      for (let c = 0; c < 22; c++) {
+        const v = 92 + Math.floor(R() * 22);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(c * (w / 22), y0 + r * ((h - y0) / 45), w / 22, (h - y0) / 45);
+      }
+    }
+    g.strokeStyle = 'rgb(135,135,135)';
+    g.lineWidth = 1;
+    for (let r = 0; r <= 45; r++) {
+      const y = y0 + r * ((h - y0) / 45);
+      g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke();
+    }
+  }, true);
+  return { map, rough };
+}
+
+/**
+ * Wing skin: panel variation, chordwise/spanwise lines, rivets, exhaust
+ * soot aft of the six engine stations, NO STEP / JET A-1 stencils.
+ * The loft's UVs are u = chord fraction (0 LE → 1 TE), v = span fraction
+ * (0 root → 1 tip). Returns { map, rough }.
+ */
+function wingSkinTexture() {
+  const R = rng(88);
+  const map = canvasTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#e6e9ec';
+    g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 12; r++) {
+      for (let c = 0; c < 8; c++) {
+        const v = (R() - 0.5) * 0.08;
+        g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(110,118,125,${-v})`;
+        g.fillRect(c * (w / 8), r * (h / 12), w / 8, h / 12);
+      }
+    }
+    g.strokeStyle = 'rgba(70,76,82,0.45)';
+    g.lineWidth = 1.5;
+    for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
+      g.beginPath(); g.moveTo(f * w, 0); g.lineTo(f * w, h); g.stroke();
+    }
+    g.strokeStyle = 'rgba(70,76,82,0.32)';
+    for (let r = 1; r < 12; r++) {
+      g.beginPath(); g.moveTo(0, r * (h / 12)); g.lineTo(w, r * (h / 12)); g.stroke();
+    }
+    g.fillStyle = 'rgba(70,76,82,0.4)';
+    for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
+      for (let y = 6; y < h; y += 12) g.fillRect(f * w - 1, y, 2, 2);
+    }
+    // exhaust soot aft of each engine station (span fractions 0.305 / 0.498 / 0.69)
+    for (const v of [0.305, 0.498, 0.69]) {
+      const cy = (1 - v) * h;
+      const grad = g.createLinearGradient(0.72 * w, 0, w, 0);
+      grad.addColorStop(0, 'rgba(26,26,26,0)');
+      grad.addColorStop(0.35, 'rgba(26,26,26,0.28)');
+      grad.addColorStop(1, 'rgba(26,26,26,0.12)');
+      g.fillStyle = grad;
+      g.fillRect(0.72 * w, cy - 22, 0.28 * w, 44);
+    }
+    g.fillStyle = 'rgba(42,77,143,0.8)';
+    g.font = '700 34px Inter, Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('NO STEP', 830, 955);
+    g.font = '700 30px Inter, Arial, sans-serif';
+    g.fillText('JET A-1', 300, 955);
+  });
+  const rough = canvasTex(512, 512, (g, w, h) => {
+    g.fillStyle = 'rgb(125,125,125)';
+    g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 12; r++) {
+      for (let c = 0; c < 8; c++) {
+        const v = 118 + Math.floor(R() * 18);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(c * (w / 8), r * (h / 12), w / 8, h / 12);
+      }
+    }
+    for (const v of [0.305, 0.498, 0.69]) {
+      const cy = (1 - v) * h;
+      g.fillStyle = 'rgba(175,175,175,0.7)';
+      g.fillRect(0.72 * w, cy - 11, 0.28 * w, 22);
+    }
+  }, true);
+  return { map, rough };
+}
+
+/** The ring of outlet guide vanes seen through the fan: depth, not a flat disc. */
+function fanFaceTexture() {
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#26292d';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#4a4e54';
+    g.lineWidth = 5;
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(a) * 42, 128 + Math.sin(a) * 42);
+      g.lineTo(128 + Math.cos(a) * 122, 128 + Math.sin(a) * 122);
+      g.stroke();
+    }
+    g.fillStyle = '#33373c';
+    g.beginPath(); g.arc(128, 128, 40, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#565a60';
+    g.lineWidth = 4;
+    g.beginPath(); g.arc(128, 128, 124, 0, Math.PI * 2); g.stroke();
+  });
+}
+
+/**
+ * The concrete stand the An-225 parks on: slabs, oil under the engines,
+ * tyre scuffs on the gear tracks, a taxi lead-in line and the stand number.
+ * The plane is 170 × 140 m centred on the fuselage (x 0, z FUSE_Z).
+ */
+function apronTexture() {
+  const R = rng(2250);
+  return canvasTex(1024, 1024, (g, w, h) => {
+    g.fillStyle = '#676a6d';
+    g.fillRect(0, 0, w, h);
+    // patchy concrete
+    for (let i = 0; i < 900; i++) {
+      const v = (R() - 0.5) * 0.12;
+      g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(20,22,24,${-v})`;
+      const r = 6 + R() * 26;
+      g.beginPath(); g.arc(R() * w, R() * h, r, 0, Math.PI * 2); g.fill();
+    }
+    // slab joints every 8 m (≈ 48 px)
+    g.strokeStyle = 'rgba(30,32,34,0.55)';
+    g.lineWidth = 2;
+    for (let x = 0; x <= w; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    const blob = (cx, cy, r, a) => {
+      const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+      grad.addColorStop(0, `rgba(18,18,20,${a})`);
+      grad.addColorStop(1, 'rgba(18,18,20,0)');
+      g.fillStyle = grad;
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    };
+    // oil under each engine (local z ±13.5 / ±22 / ±30.5 m, x ≈ 3.4 m)
+    const cyFor = (lz) => (0.5 - lz / 140) * h;
+    const cxFor = (x) => ((x + 85) / 170) * w;
+    for (const lz of [13.5, 22, 30.5, -13.5, -22, -30.5]) {
+      blob(cxFor(3.4), cyFor(lz), 34, 0.4);
+      blob(cxFor(3.4) + 14, cyFor(lz) + 8, 20, 0.3);
+    }
+    // tyre scuffs on the gear tracks (main ±4.2 m, nose 0, x 1..14 m / -37..-35 m)
+    g.fillStyle = 'rgba(18,18,20,0.22)';
+    for (const lz of [4.2, -4.2]) g.fillRect(cxFor(1), cyFor(lz) - 5, cxFor(14) - cxFor(1), 10);
+    g.fillRect(cxFor(-37), cyFor(0) - 5, cxFor(-35) - cxFor(-37), 10);
+    // yellow taxi lead-in line along the centreline
+    g.strokeStyle = 'rgba(240,200,40,0.75)';
+    g.lineWidth = 5;
+    g.setLineDash([40, 30]);
+    g.beginPath(); g.moveTo(0, cyFor(0)); g.lineTo(w, cyFor(0)); g.stroke();
+    g.setLineDash([]);
+    // stand number
+    g.fillStyle = 'rgba(240,242,244,0.6)';
+    g.font = '700 100px Inter, Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('225', cxFor(-60), cyFor(0) - 40);
+  });
+}
+
+/** Diamond tread plate for the cargo-hold floor. */
+function holdFloorTexture() {
+  const R = rng(44);
+  return canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#3a3f45';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#464c53';
+    for (let y = 0; y < h; y += 16) {
+      for (let x = 0; x < w; x += 16) {
+        g.save();
+        g.translate(x + 8, y + 8);
+        g.rotate(Math.PI / 4);
+        g.fillRect(-5, -1.5, 10, 3);
+        g.restore();
+      }
+    }
+    g.fillStyle = 'rgba(20,22,25,0.25)';
+    for (let i = 0; i < 24; i++) g.fillRect(R() * w, 0, 2, h);
+  });
+}
+
+/** Dark cockpit carpet. */
+function carpetTexture() {
+  const R = rng(7);
+  return canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = '#232a30';
+    g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) {
+      g.fillStyle = R() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.08)';
+      g.fillRect(R() * w, R() * h, 2, 2);
+    }
+  });
+}
+
 /**
  * The Antonov An-225 as a second, complete aircraft: high wing, six engines,
  * twin tail, 32-wheel gear and a nose visor that opens upward.
@@ -267,40 +569,86 @@ function crateLabel(text) {
 export function createAn225() {
   const group = new THREE.Group();
 
-  const white = mat('#e9ebec', 0.42, 0.05); // sober white, like the real Mriya
-  const blue = mat('#1f4fa3', 0.4, 0.08); // strong Antonov blue: cheatline, fin logo
-  const yellow = mat('#ffd21f', 0.45, 0.05); // strong Ukrainian yellow: stripe over the blue
-  const grey = mat('#e6e9ec', 0.5, 0.05); // wing and tailplane: near-white, like the photo
+  // v9 realism: real PBR — clearcoat paint, polished metal that mirrors the
+  // sky, matte tyres, glass with an environment reflection. The white is a
+  // touch brighter so it reads white in sunlight, not grey.
+  const white = phys('#eceeeb', 0.34, 0.04); // sober white, like the real Mriya
+  const blue = phys('#1f4fa3', 0.38, 0.06); // strong Antonov blue: cheatline, fin logo
+  const yellow = phys('#ffd21f', 0.42, 0.05); // strong Ukrainian yellow: stripe over the blue
+  const grey = mat('#e6e9ec', 0.5, 0.05); // tailplane, flap-track fairings: near-white, like the photo
   const dark = mat('#20242a', 0.6, 0.2); // windows, hold interior
-  const steel = mat('#b4b8be', 0.34, 1);
-  const chrome = mat('#e2e4e8', 0.12, 1);
-  const tyre = mat('#141416', 0.92, 0);
-  const hub = mat('#c9ccd1', 0.4, 0.9);
+  const steel = mat('#b4b8be', 0.32, 1, { envMapIntensity: 1.15 });
+  const chrome = mat('#e8eaee', 0.08, 1, { envMapIntensity: 1.35 });
+  const tyre = mat('#17171a', 0.95, 0, { envMapIntensity: 0.25 });
+  const hub = mat('#c9ccd1', 0.38, 0.9, { envMapIntensity: 1.1 });
   const gearMat = { steel, chrome, dark: mat('#4a4d54', 0.5, 0.8), tyre, hub };
   const panelLine = mat('#5d646b', 0.7, 0.1, { transparent: true, opacity: 0.55 });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: '#10181f', roughness: 0.08, metalness: 0, transparent: true, opacity: 0.45, side: THREE.DoubleSide,
+    color: '#0e161d', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.5,
+    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.6, side: THREE.DoubleSide,
+  });
+  // cabin windows: a dark frame with a reflective glass inset, not a flat dark box
+  const windowGlassMat = new THREE.MeshPhysicalMaterial({
+    color: '#0d141a', roughness: 0.06, metalness: 0.1,
+    clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.6,
+  });
+  const windowFrameMat = mat('#3a4046', 0.45, 0.6);
+  /** Soft round sprite for light halos and exhaust mist. */
+  const softTex = canvasTex(128, 128, (g, w, h) => {
+    const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+    grad.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
   });
 
-  // ── fuselage: main tube from the door hinge back; the nose visor is separate ──
-  const mainProfile = FUSE.filter(([x]) => x >= -33).map(([x, r]) => [x, r]);
+  // fuselage skin: the tube (and, via a strip of the same texture, the two
+  // cargo doors) wears the panel/rivet/grime canvas instead of flat paint
+  const fuseSkin = fuselageSkinTexture();
+  const skinMat = new THREE.MeshPhysicalMaterial({
+    map: fuseSkin.map, roughnessMap: fuseSkin.rough, bumpMap: fuseSkin.map, bumpScale: 0.02,
+    color: '#ffffff', roughness: 1.0, metalness: 0.04,
+    clearcoat: 0.5, clearcoatRoughness: 0.18, envMapIntensity: 0.9,
+  });
+  /** Skin-textured paint for a cargo door: its short profile maps onto a
+   * strip of the fuselage texture (8–9 m of skin, not the whole 67 m), so
+   * the panel rings keep the same 1.5 m spacing as the main tube. */
+  const skinDoorMat = (ry, oy) => {
+    const t = fuseSkin.map.clone();
+    t.repeat.set(1, ry);
+    t.offset.set(0, oy);
+    t.needsUpdate = true;
+    return new THREE.MeshPhysicalMaterial({
+      map: t, color: '#ffffff', roughness: 0.38, metalness: 0.04,
+      clearcoat: 0.5, clearcoatRoughness: 0.18, envMapIntensity: 0.9, side: THREE.DoubleSide,
+    });
+  };
+  // the fan-face texture, shared by the five shell engines
+  const fanFaceTex = fanFaceTexture();
+
+  // ── fuselage: main tube from the nose hinge back to the rear door hinge;
+  // the nose visor (front) and the tail cone (rear door) are separate ──
+  const mainProfile = FUSE.filter(([x]) => x >= -33 && x <= 34).map(([x, r]) => [x, r]);
   const inner = mainProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
-  const tube = new THREE.Mesh(latheX(wallProfile(mainProfile, inner), 128), white);
+  const tube = new THREE.Mesh(latheX(wallProfile(mainProfile, inner), 128), skinMat);
+  tube.name = 'an225-fuselage';
   tube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
   group.add(tube);
 
-  // panel lines: a thin dark ring every ~2 m, hugging the skin, plus two long seams
-  for (let x = -30; x <= 40; x += 2) {
+  // panel lines: a thin dark ring every 1.5 m, hugging the skin, plus long seams
+  // (v7's rings were every 2 m and the seam list repeated one angle twice)
+  for (let x = -30; x <= 33; x += 1.5) {
     const r = fuseR(x);
     if (r < 0.6) continue;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.015, 0.018, 6, 96).rotateY(Math.PI / 2), panelLine);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.015, 0.014, 6, 96).rotateY(Math.PI / 2), panelLine);
     ring.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z);
     group.add(ring);
   }
-  for (const a of [0.7, 2.44, Math.PI - 0.7, Math.PI + 0.7]) {
-    // seams at 40° and 140° on each side, where the skin is a full 3.2 m out
-    const seam = new THREE.Mesh(new THREE.BoxGeometry(58, 0.025, 0.025), panelLine);
-    seam.position.set(-1, AN225_FUSE_Y + 3.21 * Math.cos(a), AN225_FUSE_Z + 3.21 * Math.sin(a));
+  for (const a of [0.7, 1.35, 2.44, Math.PI + 0.7, Math.PI + 1.35, Math.PI + 2.44]) {
+    // seams at 40°, 77° and 140° on each side, where the skin is a full 3.5 m out
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(66, 0.025, 0.025), panelLine);
+    seam.position.set(1, AN225_FUSE_Y + 3.51 * Math.cos(a), AN225_FUSE_Z + 3.51 * Math.sin(a));
     group.add(seam);
   }
 
@@ -315,8 +663,8 @@ export function createAn225() {
     [25, 0.15], [32, -0.35], [38, -0.9], [40.5, -1.15],
   ];
   const cheatY = (x) => sampleCurve(CHEAT_Y, x);
-  const cheatYellow = mat('#ffd21f', 0.4, 0.05, { side: THREE.DoubleSide });
-  const cheatBlue = mat('#1f4fa3', 0.4, 0.05, { side: THREE.DoubleSide });
+  const cheatYellow = phys('#ffd21f', 0.38, 0.05, { side: THREE.DoubleSide });
+  const cheatBlue = phys('#1f4fa3', 0.36, 0.06, { side: THREE.DoubleSide });
   /** A band on both fuselage sides, from x0 to x1, between the two height curves
    * (given as offsets from the cheatline centre). `toLocal` maps world coords
    * into the parent's frame (identity for the main fuselage, hinge-relative
@@ -351,25 +699,65 @@ export function createAn225() {
     return mesh;
   }
   const id3 = (p) => p;
-  // main fuselage: yellow stripe on top, blue band below it, nose hinge → tail tip
-  cheatlineRibbon(group, id3, -33, 40.5, 0.22, -0.22, cheatYellow);
-  cheatlineRibbon(group, id3, -33, 40.5, -0.22, -1.12, cheatBlue);
+  // main fuselage: yellow stripe on top, blue band below it, nose hinge → rear door hinge (v10: hinge at +28.5)
+  cheatlineRibbon(group, id3, -33, 28.5, 0.22, -0.22, cheatYellow);
+  cheatlineRibbon(group, id3, -33, 28.5, -0.22, -1.12, cheatBlue);
   // pale-grey belly panel
-  const belly = new THREE.Mesh(new THREE.BoxGeometry(58, 0.06, 1.3), mat('#c9ced4', 0.6, 0.05));
-  belly.position.set(-1, AN225_FUSE_Y - 3.16, AN225_FUSE_Z);
+  // v10: el cono de cola se estrecha desde x=+14, asi que el panel del
+  // vientre solo llega hasta ahi (antes, hasta +28, flotaba bajo el cono)
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(44, 0.06, 1.3), mat('#c9ced4', 0.6, 0.05));
+  belly.position.set(-8, AN225_FUSE_Y - 3.46, AN225_FUSE_Z);
   group.add(belly);
 
+  // ── rear cargo door: the tail cone (v10: x 28.5 → 37, the GLB's cone
+  // ends at +37 and the fins, not the cone, reach the 84 m tip) hinges
+  // at the top and swings up, like the An-124's aft door the Mriya kept
+  // — it loaded from behind too. Same pattern as the nose visor: hinge
+  // group + eased animation + own ramp.
+  const rearHingeY = AN225_FUSE_Y + fuseR(28.5) - 0.57; // just under the crown at the hinge
+  const rearProfile = FUSE.filter(([x]) => x >= 28.5).map(([x, r]) => [x, r]);
+  const rearInner = rearProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
+  const rearDoorGeo = latheX(wallProfile(rearProfile, rearInner), 96);
+  const rearDoorMat = skinDoorMat(0.12, 0.5);
+  const rearHinge = new THREE.Group();
+  rearHinge.name = 'an225-rear-door';
+  rearHinge.position.set(28.5, rearHingeY, AN225_FUSE_Z);
+  const rearDoorMesh = new THREE.Mesh(rearDoorGeo, rearDoorMat);
+  rearDoorMesh.position.set(-28.5, -(rearHingeY - AN225_FUSE_Y), 0); // geometry is in world coords; re-centre on the hinge
+  rearHinge.add(rearDoorMesh);
+  // the tail cone carries its own piece of the cheatline, so the stripe runs
+  // unbroken to the tail tip and lifts with the door when it opens
+  const rearLocal = (p) => [p[0] - 28.5, p[1] - rearHingeY, p[2] - AN225_FUSE_Z];
+  cheatlineRibbon(rearHinge, rearLocal, 28.5, 37, 0.22, -0.22, cheatYellow);
+  cheatlineRibbon(rearHinge, rearLocal, 28.5, 37, -0.22, -1.12, cheatBlue);
+  group.add(rearHinge);
+
+  // loading ramp for the rear door: stowed under the aft floor, slides out aft
+  // and tilts down to the ground as the door opens
+  const rearRamp = new THREE.Group();
+  rearRamp.name = 'an225-ramp-rear';
+  const rearRampMesh = new THREE.Mesh(new THREE.BoxGeometry(7, 0.14, 4.4), mat('#8a8f96', 0.7, 0.2));
+  rearRampMesh.position.set(3.5, 0.15, 0);
+  rearRamp.add(rearRampMesh);
+  for (const side of [1, -1]) {
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(7, 0.22, 0.12), yellow);
+    edge.position.set(3.5, 0.15, side * 2.2);
+    rearRamp.add(edge);
+  }
+  rearRamp.position.set(28.5, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  group.add(rearRamp);
+
   // ── livery decals (canvas textures, no external images) ──
-  const sideDecal = (tex, w, h, x, y, side) => {
+  const sideDecal = (tex, w, h, x, y, side, parent = group, offset = [0, 0, 0]) => {
     const wrap = new THREE.Group();
     const m = decal(tex, w, h);
     if (side < 0) m.rotation.y = Math.PI;
     wrap.add(m);
     const dy = y - AN225_FUSE_Y;
     const surf = Math.sqrt(Math.max(0.1, fuseR(x) ** 2 - dy ** 2)) + 0.04;
-    wrap.position.set(x, y, AN225_FUSE_Z + side * surf);
+    wrap.position.set(x + offset[0], y + offset[1], AN225_FUSE_Z + side * surf + offset[2]);
     wrap.rotation.x = -side * Math.atan2(dy, surf);
-    group.add(wrap);
+    parent.add(wrap);
     return wrap;
   };
   const titlesTex = liveryText([
@@ -380,7 +768,8 @@ export function createAn225() {
   const noseTex = noseText();
   for (const side of [1, -1]) sideDecal(noseTex, 2.4, 0.6, -39.3, AN225_FUSE_Y + 1.55, side);
   const regTex = liveryText([['UR-82060', 170, 700]]);
-  for (const side of [1, -1]) sideDecal(regTex, 3.6, 0.9, 36, AN225_FUSE_Y + 1.2, side);
+  // the registration rides on the tail cone, so it lifts with the rear door (v10: x=30, on the new cone)
+  for (const side of [1, -1]) sideDecal(regTex, 3.6, 0.9, 30, AN225_FUSE_Y + 1.2, side, rearHinge, [-28.5, -rearHingeY, 0]);
 
   // crew doors (outline + handle, canvas) on each side, just behind the visor
   const doorTex = canvasTex(256, 384, (g, w, h) => {
@@ -401,9 +790,14 @@ export function createAn225() {
   });
   for (const side of [1, -1]) sideDecal(doorTex, 1.15, 1.7, -31.5, AN225_FUSE_Y + 0.6, side);
 
-  // small upper-deck windows on the hump (crew deck, not passengers) + two on the fuselage
+  // small upper-deck windows on the hump (crew deck, not passengers) + two on the fuselage:
+  // a dark frame with a reflective glass inset, so they catch the sky like real windows
   const win = (x, y, z, w = 0.55, h = 0.38, rx = 0) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), dark);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.05), windowFrameMat);
+    frame.position.set(x, y, z);
+    frame.rotation.x = rx;
+    group.add(frame);
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.07), windowGlassMat);
     m.position.set(x, y, z);
     m.rotation.x = rx;
     group.add(m);
@@ -411,8 +805,8 @@ export function createAn225() {
   };
   for (const side of [1, -1]) {
     for (const x of [-38.6, -37.2, -35.8]) win(x, AN225_FUSE_Y + 2.95, AN225_FUSE_Z + side * 2.48, 0.55, 0.38, -side * 0.3);
-    win(-31, AN225_FUSE_Y + 1.6, AN225_FUSE_Z + side * 2.79, 0.5, 0.36, -side * 0.5);
-    win(-29.2, AN225_FUSE_Y + 1.6, AN225_FUSE_Z + side * 2.79, 0.5, 0.36, -side * 0.5);
+    win(-31, AN225_FUSE_Y + 1.6, AN225_FUSE_Z + side * 3.13, 0.5, 0.36, -side * 0.5);
+    win(-29.2, AN225_FUSE_Y + 1.6, AN225_FUSE_Z + side * 3.13, 0.5, 0.36, -side * 0.5);
   }
 
   // antennas: small fins on the crown and the belly
@@ -422,17 +816,39 @@ export function createAn225() {
     a.rotation.z = -0.45 * flip;
     group.add(a);
   };
-  antenna(-12, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
-  antenna(8, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
-  antenna(26, AN225_FUSE_Y + 3.25, AN225_FUSE_Z);
-  antenna(0, AN225_FUSE_Y - 3.3, AN225_FUSE_Z, -1);
-  antenna(20, AN225_FUSE_Y - 3.25, AN225_FUSE_Z, -1);
+  antenna(-12, AN225_FUSE_Y + 3.6, AN225_FUSE_Z);
+  antenna(8, AN225_FUSE_Y + 3.6, AN225_FUSE_Z);
+  // v10: la antena de x=26 quedaba flotando 1.5 m sobre el cono estrecho
+  antenna(12, AN225_FUSE_Y + 3.6, AN225_FUSE_Z);
+  antenna(0, AN225_FUSE_Y - 3.6, AN225_FUSE_Z, -1);
+  // v10: la de x=20 quedaba bajo el vientre del cono estrecho
+  antenna(10, AN225_FUSE_Y - 3.6, AN225_FUSE_Z, -1);
+  // GPS dome on the crown
+  const gps = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), white);
+  gps.position.set(-20, AN225_FUSE_Y + 3.48, AN225_FUSE_Z);
+  group.add(gps);
   // pitot tubes on the nose, one each side
   for (const side of [1, -1]) {
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.9, 8).rotateZ(Math.PI / 2), chrome);
-    p.position.set(-41.3, AN225_FUSE_Y + 0.4, AN225_FUSE_Z + side * 1.35);
+    p.position.set(-41.3, AN225_FUSE_Y + 0.35, AN225_FUSE_Z + side * 1.15);
     group.add(p);
   }
+  // APU exhaust: a small pipe on the rear fuselage, left side, angled aft and out
+  // v10: de x=32 a x=20 — en 32 el cono ya es tan estrecho que el tubo flotaba en el aire
+  const apuDir = new THREE.Vector3(0.85, 0.1, 0.5).normalize();
+  const apu = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.9, 12), dark);
+  apu.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), apuDir);
+  apu.position.set(20, AN225_FUSE_Y + 1.2, AN225_FUSE_Z + 2.75);
+  group.add(apu);
+  // the APU's soot streak on the skin behind the pipe, darkest at the pipe
+  const sootTex = canvasTex(256, 128, (g, w, h) => {
+    const grad = g.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, 'rgba(20,20,20,0.5)');
+    grad.addColorStop(1, 'rgba(20,20,20,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, h);
+  });
+  sideDecal(sootTex, 3.4, 1.1, 21.5, AN225_FUSE_Y + 1.0, 1); // v10: con el tubo de la APU en x=20
 
   // ── cockpit hump: the top cap leaves a wedge open at the front, glazed over,
   // so the flight deck inside can be seen from outside ──
@@ -468,15 +884,28 @@ export function createAn225() {
   brow.position.set(-41.2, AN225_FUSE_Y + 3.75, AN225_FUSE_Z);
   brow.rotation.z = -0.3;
   group.add(brow);
+  // windshield wipers, parked at an angle on the glass
+  for (const side of [1, -1]) {
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), dark);
+    wiper.name = 'an225-wiper';
+    wiper.position.set(-41.45, AN225_FUSE_Y + 2.95, AN225_FUSE_Z + side * 0.95);
+    wiper.rotation.set(side * 0.5, 0, 0.5);
+    group.add(wiper);
+  }
 
   // ── flight deck, inside the hump (seen through the glass, and from the cockpit view) ──
   const cockpit = new THREE.Group();
   cockpit.name = 'an225-cockpit';
   const ckDark = mat('#2a2f34', 0.7, 0.1);
   const ckTeal = new THREE.MeshStandardMaterial({ map: panelTexture(), roughness: 0.55, metalness: 0.05 });
-  const seatMat = new THREE.MeshStandardMaterial({ map: seatTexture(), roughness: 0.85, metalness: 0 });
+  const seatTex = seatTexture();
+  const seatMat = new THREE.MeshStandardMaterial({ map: seatTex, bumpMap: seatTex, bumpScale: 0.02, roughness: 0.9, metalness: 0 });
   const swMat = new THREE.MeshStandardMaterial({ map: switchTexture(), roughness: 0.6, metalness: 0.05 });
-  const ckFloor = new THREE.Mesh(new THREE.BoxGeometry(6, 0.12, 3.0), mat('#3a3f45', 0.85, 0.05));
+  const carpetTex = carpetTexture();
+  const ckFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(6, 0.12, 3.0),
+    new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.95, metalness: 0 })
+  );
   ckFloor.position.set(-36.5, AN225_FUSE_Y + 1.65, AN225_FUSE_Z);
   cockpit.add(ckFloor);
   // main instrument panel (teal, analogue dials) + glareshield
@@ -524,10 +953,29 @@ export function createAn225() {
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.28, 0.5), seatMat);
     head.position.set(-37.1, AN225_FUSE_Y + 3.15, z);
     cockpit.add(head);
+    // seat belts: lap belt with a buckle, and two shoulder straps on the backrest
+    const beltMat = mat('#2e3338', 0.9, 0);
+    const lap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.1), beltMat);
+    lap.position.set(-37.6, AN225_FUSE_Y + 2.08, z);
+    cockpit.add(lap);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.14), steel);
+    buckle.position.set(-37.6, AN225_FUSE_Y + 2.1, z + 0.12);
+    cockpit.add(buckle);
+    for (const dz of [-0.18, 0.18]) {
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 0.09), beltMat);
+      strap.position.set(-37.28, AN225_FUSE_Y + 2.55, z + dz);
+      strap.rotation.z = 0.18;
+      cockpit.add(strap);
+    }
     // side consoles
     const console = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.5, 0.35), ckDark);
     console.position.set(-38.2, AN225_FUSE_Y + 2.0, AN225_FUSE_Z + side * 1.65);
     cockpit.add(console);
+    // switch panel on top of each console
+    const consoleFace = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.3), swMat);
+    consoleFace.position.set(-38.2, AN225_FUSE_Y + 2.26, AN225_FUSE_Z + side * 1.65);
+    consoleFace.rotation.x = -Math.PI / 2;
+    cockpit.add(consoleFace);
   }
   // overhead panel with rows of switches
   const overhead = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.7), ckDark);
@@ -556,19 +1004,95 @@ export function createAn225() {
   cockpit.add(ckLight);
   group.add(cockpit);
 
+  // ── crew rest deck: the upper deck behind the flight deck, with bunks and
+  // seats for the six-strong crew on long flights. It sits above the hold,
+  // under the crown — visible from the cockpit tour stop, not from the front.
+  const rest = new THREE.Group();
+  rest.name = 'an225-rest';
+  const restFloor = new THREE.Mesh(
+    new THREE.BoxGeometry(6, 0.12, 4.0),
+    new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.95, metalness: 0 })
+  );
+  restFloor.position.set(-30, AN225_FUSE_Y + 1.9, AN225_FUSE_Z);
+  rest.add(restFloor);
+  const bunkMat = mat('#5d6b7a', 0.85, 0);
+  const blanketMat = mat('#2a4d8f', 0.85, 0);
+  const pillowMat = mat('#dfe4e6', 0.9, 0);
+  for (const side of [1, -1]) {
+    const z = AN225_FUSE_Z + side * 1.35;
+    // one bunk on each side, with pillow and blanket (a second level would
+    // poke through the hold liner at this radius)
+    const bunk = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.85), bunkMat);
+    bunk.position.set(-30, AN225_FUSE_Y + 2.15, z);
+    rest.add(bunk);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.12, 0.6), pillowMat);
+    pillow.position.set(-31.1, AN225_FUSE_Y + 2.28, z);
+    rest.add(pillow);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 0.8), blanketMat);
+    blanket.position.set(-29.6, AN225_FUSE_Y + 2.26, z);
+    rest.add(blanket);
+    // a seat and a small table facing the bunks
+    const rSeat = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.18, 0.6), seatMat);
+    rSeat.position.set(-27.8, AN225_FUSE_Y + 2.1, z);
+    rest.add(rSeat);
+    const rBack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.8, 0.6), seatMat);
+    rBack.position.set(-27.45, AN225_FUSE_Y + 2.5, z);
+    rest.add(rBack);
+  }
+  const rTable = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 1.4), mat('#6b5a3e', 0.85, 0));
+  rTable.position.set(-28.6, AN225_FUSE_Y + 2.5, AN225_FUSE_Z);
+  rest.add(rTable);
+  // curtain separating the rest deck from the flight deck
+  const curtain = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.6, 1.6),
+    new THREE.MeshStandardMaterial({ color: '#2a4d8f', roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  curtain.position.set(-33.2, AN225_FUSE_Y + 2.7, AN225_FUSE_Z);
+  curtain.rotation.y = Math.PI / 2;
+  rest.add(curtain);
+  const restLight = new THREE.PointLight('#ffe9b8', 4, 8, 1.5);
+  restLight.position.set(-30, AN225_FUSE_Y + 3.2, AN225_FUSE_Z);
+  rest.add(restLight);
+  group.add(rest);
+
   // ── cargo hold interior, seen when the visor opens ──
   const hold = new THREE.Group();
   hold.name = 'an225-hold';
   const holdTube = new THREE.Mesh(
-    latheX([[-41.5, 2.9], [-16, 2.9]], 48),
+    latheX([[-41.5, 3.2], [-16, 3.2]], 48),
     new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.9, side: THREE.BackSide })
   );
   holdTube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.18, 4.2), mat('#3a3f45', 0.8, 0.1));
-  floor.position.set(-26, AN225_FUSE_Y - 2.25, AN225_FUSE_Z);
+  // tread-plate floor (the texture repeats along the hold)
+  const floorTex = holdFloorTexture();
+  floorTex.repeat.set(6, 1);
+  const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, bumpMap: floorTex, bumpScale: 0.01, roughness: 0.85, metalness: 0.15 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(20, 0.18, 4.2), floorMat);
+  floor.position.set(-26, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
   hold.add(holdTube, floor);
-  // frames (ribs) along the walls and roof, every ~2 m
   const ribMat = mat('#2c3138', 0.8, 0.1);
+  // the aft floor continues to the rear door, so the back of the hold is a
+  // floor you can walk (and see) when the rear door opens
+  // v10: el cono se estrecha desde +14 — el suelo trasero solo llega a +24,
+  // o su borde atravesaria el vientre del cono
+  const aftFloorTex = floorTex.clone();
+  aftFloorTex.repeat.set(10, 1);
+  aftFloorTex.needsUpdate = true;
+  const aftFloorMat = new THREE.MeshStandardMaterial({ map: aftFloorTex, bumpMap: aftFloorTex, bumpScale: 0.01, roughness: 0.85, metalness: 0.15 });
+  const aftFloor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.18, 4.2), aftFloorMat);
+  aftFloor.position.set(12, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  hold.add(aftFloor);
+  for (let x = 0; x <= 18; x += 2) {
+    for (const side of [1, -1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
+      post.position.set(x, AN225_FUSE_Y, AN225_FUSE_Z + side * 2.6);
+      hold.add(post);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 4.6), ribMat);
+    beam.position.set(x, AN225_FUSE_Y + 2.2, AN225_FUSE_Z);
+    hold.add(beam);
+  }
+  // frames (ribs) along the walls and roof, every ~2 m
   for (let x = -40; x <= -18; x += 2) {
     for (const side of [1, -1]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.6, 0.14), ribMat);
@@ -583,11 +1107,20 @@ export function createAn225() {
   const railMat = mat('#2456a8', 0.5, 0.2);
   for (const side of [1, -1]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(20, 0.07, 0.28), railMat);
-    rail.position.set(-26, AN225_FUSE_Y - 2.12, AN225_FUSE_Z + side * 1.6);
+    rail.position.set(-26, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6);
     hold.add(rail);
     for (let x = -35; x <= -17; x += 3) {
       const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), dark);
-      anchor.position.set(x, AN225_FUSE_Y - 2.1, AN225_FUSE_Z + side * 1.6);
+      anchor.position.set(x, AN225_FUSE_Y - 2.06, AN225_FUSE_Z + side * 1.6);
+      hold.add(anchor);
+    }
+    // the rails continue down the aft floor to the rear door (v10: hasta +24)
+    const aftRail = new THREE.Mesh(new THREE.BoxGeometry(24, 0.07, 0.28), railMat);
+    aftRail.position.set(12, AN225_FUSE_Y - 2.08, AN225_FUSE_Z + side * 1.6);
+    hold.add(aftRail);
+    for (let x = 2; x <= 24; x += 3) {
+      const anchor = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.3), dark);
+      anchor.position.set(x, AN225_FUSE_Y - 2.06, AN225_FUSE_Z + side * 1.6);
       hold.add(anchor);
     }
   }
@@ -595,33 +1128,42 @@ export function createAn225() {
   const stripMat = new THREE.MeshBasicMaterial({ color: '#fff2cf' });
   for (const side of [1, -1]) {
     const strip = new THREE.Mesh(new THREE.BoxGeometry(24, 0.08, 0.3), stripMat);
-    strip.position.set(-28.5, AN225_FUSE_Y + 2.5, AN225_FUSE_Z + side * 1.2);
+    strip.position.set(-28.5, AN225_FUSE_Y + 2.6, AN225_FUSE_Z + side * 1.2);
     hold.add(strip);
   }
   const holdLight = new THREE.PointLight('#ffe9b8', 30, 34, 1.6);
   holdLight.position.set(-28, AN225_FUSE_Y + 1.8, AN225_FUSE_Z);
   hold.add(holdLight);
-  // overhead crane at the back of the hold: bridge, hoist, cable and hook
+  // a second light for the aft hold, lit when the rear door opens
+  const rearHoldLight = new THREE.PointLight('#ffe9b8', 4, 26, 1.6);
+  rearHoldLight.position.set(20, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
+  hold.add(rearHoldLight);
+  // overhead crane: fixed rails along the hold, and a bridge that TRAVELS on
+  // them (the "Mover la grúa" button slides it from the nose to the tail)
   const crane = new THREE.Group();
   crane.name = 'an225-crane';
   const craneYellow = mat('#e8b93a', 0.5, 0.2);
-  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 4.4), craneYellow);
-  bridge.position.set(-18, AN225_FUSE_Y + 2.0, AN225_FUSE_Z);
-  crane.add(bridge);
-  const hoist = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.0), mat('#3a3f45', 0.6, 0.3));
-  hoist.position.set(-18, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
-  crane.add(hoist);
-  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), dark);
-  cable.position.set(-18, AN225_FUSE_Y + 0.3, AN225_FUSE_Z);
-  crane.add(cable);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), steel);
-  hook.position.set(-18, AN225_FUSE_Y - 0.6, AN225_FUSE_Z);
-  crane.add(hook);
   for (const side of [1, -1]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(23, 0.12, 0.18), craneYellow);
-    rail.position.set(-28.5, AN225_FUSE_Y + 2.3, AN225_FUSE_Z + side * 2.0);
+    rail.position.set(-28.5, AN225_FUSE_Y + 2.4, AN225_FUSE_Z + side * 2.0);
     crane.add(rail);
   }
+  const craneMoving = new THREE.Group();
+  craneMoving.name = 'an225-crane-moving';
+  const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 4.4), craneYellow);
+  bridge.position.set(0, AN225_FUSE_Y + 2.1, AN225_FUSE_Z);
+  craneMoving.add(bridge);
+  const hoist = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 1.0), mat('#3a3f45', 0.6, 0.3));
+  hoist.position.set(0, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
+  craneMoving.add(hoist);
+  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), dark);
+  cable.position.set(0, AN225_FUSE_Y + 0.3, AN225_FUSE_Z);
+  craneMoving.add(cable);
+  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), steel);
+  hook.position.set(0, AN225_FUSE_Y - 0.6, AN225_FUSE_Z);
+  craneMoving.add(hook);
+  craneMoving.position.x = -18; // parked at the back of the hold
+  crane.add(craneMoving);
   hold.add(crane);
   // cargo: a big finned generator on skids, strapped down, plus two crated loads
   const cargo = new THREE.Group();
@@ -674,6 +1216,71 @@ export function createAn225() {
   };
   cargo.add(mkCrate(-24, AN225_FUSE_Y - 0.9, AN225_FUSE_Z - 1.2, 5, 2.6, 3.4, crate, 'TURBINA · 85 t'));
   cargo.add(mkCrate(-33.5, AN225_FUSE_Y - 1.1, AN225_FUSE_Z + 1.0, 4, 2.2, 3.0, crate2, 'REPUESTOS'));
+  // v8: more varied cargo, packed tight like a real load
+  // a blue ribbed container by the aft end of the hold
+  const containerTex = canvasTex(512, 256, (g, w, h) => {
+    g.fillStyle = '#2456a8';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1d4486';
+    for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 10, h);
+    g.fillStyle = '#e8ecec';
+    g.font = '700 44px Inter, Arial, sans-serif';
+    g.textAlign = 'center';
+    g.fillText('ANTONOV AIRLINES', w / 2, 120);
+    g.font = '500 34px Inter, Arial, sans-serif';
+    g.fillText('20 t · CARGA GENERAL', w / 2, 170);
+  });
+  const containerMat = new THREE.MeshStandardMaterial({ map: containerTex, roughness: 0.6, metalness: 0.15 });
+  const container = new THREE.Mesh(new THREE.BoxGeometry(4.5, 2.6, 2.4), containerMat);
+  container.position.set(-18.25, AN225_FUSE_Y - 0.81, AN225_FUSE_Z + 0.9);
+  cargo.add(container);
+  for (const x of [-19.8, -18.25, -16.7]) {
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 2.5), strapMat);
+    strap.position.set(x, AN225_FUSE_Y + 0.52, AN225_FUSE_Z + 0.9);
+    cargo.add(strap);
+  }
+  // a transformer with cooling fins and bushings on top
+  const transformer = new THREE.Group();
+  const trBody = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.2), mat('#5d6b7a', 0.7, 0.2));
+  transformer.add(trBody);
+  for (const side of [1, -1]) {
+    for (let i = 0; i < 5; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.8, 0.06), mat('#4a5866', 0.7, 0.2));
+      fin.position.set(-0.8 + i * 0.4, 0, side * 1.14);
+      transformer.add(fin);
+    }
+  }
+  for (const dz of [-0.6, 0, 0.6]) {
+    const bush = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.55, 10), mat('#8e2f2b', 0.6, 0.1));
+    bush.position.set(0, 1.35, dz);
+    transformer.add(bush);
+  }
+  const trLabel = decal(crateLabel('TRANSFORMADOR · 60 t'), 2.0, 0.75);
+  trLabel.position.set(0, 0.2, 1.13);
+  transformer.add(trLabel);
+  transformer.position.set(-31, AN225_FUSE_Y - 1.0, AN225_FUSE_Z - 1.4);
+  cargo.add(transformer);
+  // two pallets with netted loads
+  const netMat = new THREE.MeshStandardMaterial({ color: '#3d4a3a', roughness: 0.95, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+  const mkPallet = (x, z, label) => {
+    const g = new THREE.Group();
+    const base = new THREE.Mesh(new THREE.BoxGeometry(2, 0.12, 2), mat('#6b5a3e', 0.85, 0));
+    base.position.y = 0.06;
+    g.add(base);
+    const load = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.9, 1.6), crate2);
+    load.position.y = 0.57;
+    g.add(load);
+    const net = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.02, 1.72), netMat);
+    net.position.y = 0.57;
+    g.add(net);
+    const plate = decal(crateLabel(label), 1.2, 0.45);
+    plate.position.set(0, 0.57, 0.83);
+    g.add(plate);
+    g.position.set(x, AN225_FUSE_Y - 2.11, z);
+    return g;
+  };
+  cargo.add(mkPallet(-22, AN225_FUSE_Z + 1.3, 'PALET · 4 t'));
+  cargo.add(mkPallet(-34, AN225_FUSE_Z - 1.4, 'PALET · 3 t'));
   hold.add(cargo);
   group.add(hold);
 
@@ -695,8 +1302,7 @@ export function createAn225() {
   const doorProfile = FUSE.filter(([x]) => x < -33).map(([x, r]) => [x, r]);
   const doorInner = doorProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
   const doorGeo = latheX(wallProfile(doorProfile, doorInner), 96);
-  const doorMat = white.clone();
-  doorMat.side = THREE.DoubleSide;
+  const doorMat = skinDoorMat(0.134, 0);
   const hinge = new THREE.Group();
   hinge.position.set(-33, AN225_FUSE_Y + 2.9, AN225_FUSE_Z);
   const doorMesh = new THREE.Mesh(doorGeo, doorMat);
@@ -709,74 +1315,225 @@ export function createAn225() {
   cheatlineRibbon(hinge, hingeLocal, -41, -33, -0.22, -1.12, cheatBlue);
   group.add(hinge);
 
-  // ── high wing: inner panels with slight dihedral, outer panels with anhedral ──
+  // ── high wing, v8: a real airfoil, not a flat slab ──
+  // v7 extruded a 0.9 m plate: constant thickness, sharp edges, no camber —
+  // from a low camera it read as a huge grey plank that hid the fuselage.
+  // The real wing is 905 m²: root chord ≈ 15.7 m, tip ≈ 4.6 m, thickness
+  // 13% of chord at the root tapering to 10% at the tip, rounded leading
+  // edge, anhedral (the tip sits ~2 m below the root). It sits ON TOP of the
+  // fuselage: its lower surface at the root IS the fuselage crown, not buried
+  // in it — the old wing's top was flush with the crown, so the wing looked
+  // like a lid on a tube.
   const chordAt = (z) => {
     const t = Math.min(1, Math.abs(z) / 44.2);
-    return [-8 + 9 * t, 7 - 1.5 * t]; // [leading edge, trailing edge] at this span station
+    return [-8.5 + 9.5 * t, 7.2 - 1.6 * t]; // [leading edge, trailing edge]
   };
-  const wingY = (z) => {
-    const a = Math.abs(z);
-    return AN225_FUSE_Y + 3.2 + (a <= 30 ? 0.05 * a : 1.5 - 0.07 * (a - 30));
-  };
-  const wingPanel = (z0, z1, tilt, yBase) => {
-    const [le0, te0] = chordAt(z0);
-    const [le1, te1] = chordAt(z1);
-    const geo = extrudeShape([[le0, z0], [te0, z0], [te1, z1], [le1, z1]], 0.9, 0.08).rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(geo, grey);
-    m.position.set(0, yBase, AN225_FUSE_Z);
-    m.rotation.x = tilt;
-    group.add(m);
-    return m;
-  };
-  const WING_TOP = AN225_FUSE_Y + 3.2;
-  wingPanel(0, 30, -0.05, WING_TOP);
-  wingPanel(-30, 0, 0.05, WING_TOP);
-  wingPanel(30, 44.2, 0.07, WING_TOP + 1.5);
-  wingPanel(-44.2, -30, -0.07, WING_TOP + 1.5);
-  // slats (leading edge), flaps (trailing edge, in two segments), spoilers, track fairings
-  const wingStrip = (x, y, z, w, h, d, m, rx = 0) => {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    s.position.set(x, y, z);
-    s.rotation.x = rx;
-    group.add(s);
-    return s;
-  };
+  const wingChord = (z) => { const [le, te] = chordAt(z); return te - le; };
+  const wingThick = (z) => wingChord(z) * (0.13 - 0.03 * Math.min(1, Math.abs(z) / 44.2));
+  const WING_TOP_Y = AN225_FUSE_Y + FUSE_R + 2.04; // wing top at the root: crown + root thickness
+  const wingTopY = (z) => WING_TOP_Y - 0.045 * Math.abs(z); // anhedral
+  const wingBotY = (z) => wingTopY(z) - wingThick(z);
+  const wingY = (z) => wingTopY(z); // top surface at mid-chord (pylons, lights, labels use this)
+  const wingYC = (z) => wingTopY(z) - wingThick(z) / 2; // section centre line
+  // NACA 4-digit half-thickness (× full thickness) and the upper/lower skin
+  // height at chord fraction f, so strips and lines sit ON the curved skin
+  const yt5 = (x) => 5 * (0.2969 * Math.sqrt(x) - 0.1260 * x - 0.3516 * x * x + 0.2843 * x ** 3 - 0.1036 * x ** 4);
+  const wingSurfY = (z, f) => wingYC(z) + wingThick(z) * yt5(f) + 0.02 * wingChord(z) * 4 * f * (1 - f);
+  const wingSurfYBot = (z, f) => wingYC(z) - wingThick(z) * yt5(f) + 0.02 * wingChord(z) * 4 * f * (1 - f);
+
+  /** One half-wing as a lofted airfoil: 9 stations, NACA thickness, 2% camber,
+   * rounded leading edge, sharp trailing edge, pinched round tip. */
+  function wingLoft(side) {
+    const spans = [0, 7, 14, 21, 28, 35, 40, 42.5, 44.2];
+    const stations = spans.map((s, i) => {
+      const [le, te] = chordAt(s);
+      const pinch = i === spans.length - 1;
+      return {
+        z: AN225_FUSE_Z + side * s,
+        le: pinch ? le + 0.8 : le,
+        c: pinch ? (te - le) * 0.45 : te - le,
+        t: pinch ? wingThick(s) * 0.45 : wingThick(s),
+        yc: wingYC(s),
+      };
+    });
+    const ringPts = (st) => {
+      const pts = [];
+      for (let i = 0; i <= 8; i++) {
+        const f = i / 8;
+        pts.push([st.le + f * st.c, st.yc + st.t * yt5(f) + 0.02 * st.c * 4 * f * (1 - f)]);
+      }
+      for (let i = 7; i >= 1; i--) {
+        const f = i / 8;
+        pts.push([st.le + f * st.c, st.yc - st.t * yt5(f) + 0.02 * st.c * 4 * f * (1 - f)]);
+      }
+      return pts;
+    };
+    const rings = stations.map(ringPts);
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    for (const [k, ring] of rings.entries()) {
+      for (const [j, [x, y]] of ring.entries()) {
+        positions.push(x, y, stations[k].z);
+        // u = chord fraction (0 leading edge → 1 trailing edge),
+        // v = span fraction (0 root → 1 tip), for the wing skin texture
+        const f = j <= 8 ? j / 8 : (16 - j) / 8;
+        uvs.push(f, spans[k] / 44.2);
+      }
+    }
+    const NP = rings[0].length;
+    for (let k = 0; k < rings.length - 1; k++) {
+      for (let j = 0; j < NP; j++) {
+        const a = k * NP + j, b = k * NP + (j + 1) % NP;
+        const c = (k + 1) * NP + j, d = (k + 1) * NP + (j + 1) % NP;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    // end caps: fan each end ring to its centroid
+    const cap = (k) => {
+      const ring = rings[k];
+      const cx = ring.reduce((s, p) => s + p[0], 0) / NP;
+      const cy = ring.reduce((s, p) => s + p[1], 0) / NP;
+      const ci = positions.length / 3;
+      positions.push(cx, cy, stations[k].z);
+      uvs.push(0.5, spans[k] / 44.2);
+      for (let j = 0; j < NP; j++) {
+        const a = k * NP + j, b = k * NP + (j + 1) % NP;
+        if (k === 0) indices.push(ci, b, a);
+        else indices.push(ci, a, b);
+      }
+    };
+    cap(0);
+    cap(rings.length - 1);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+  // the wing wears its own skin canvas: panel tones, rivets, exhaust soot
+  const wingSkin = wingSkinTexture();
+  const wingMat = new THREE.MeshPhysicalMaterial({
+    map: wingSkin.map, roughnessMap: wingSkin.rough, bumpMap: wingSkin.map, bumpScale: 0.015,
+    color: '#ffffff', roughness: 1.0, metalness: 0.05,
+    clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 0.8, side: THREE.DoubleSide,
+  });
+  for (const side of [1, -1]) {
+    const wing = new THREE.Mesh(wingLoft(side), wingMat);
+    wing.name = 'an225-wing';
+    group.add(wing);
+  }
+  // centre-section fairing: a shallow dome that blends the wing into the crown
+  const rootFairing = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 14, 24).rotateZ(Math.PI / 2), white);
+  rootFairing.scale.set(1, 0.32, 1.15);
+  rootFairing.position.set(0, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
+  group.add(rootFairing);
+
+  // ── slats, flaps and spoilers, hinged and animated (update() drives them) ──
+  const slatGroups = []; // { g, baseX }
+  const flapGroups = []; // { g, baseX, baseY }
+  const spoilerGroups = []; // { g }
+  const fairingGroups = []; // flap-track fairings, which droop with the flaps
+  // slats: bare polished metal on the leading edge, like the real wing's
+  const slatMat = mat('#c9cdd2', 0.28, 1, { envMapIntensity: 1.2 });
   for (const side of [1, -1]) {
     const sgn = side;
-    const tiltAt = (z) => (Math.abs(z) <= 30 ? -sgn * 0.05 : sgn * 0.07);
+    const tilt = sgn * 0.045; // anhedral: the strip's far end sits lower
+    // slats: three segments on the leading edge, sliding forward and down
     for (const zc of [7, 21, 35]) {
       const [le] = chordAt(zc);
-      wingStrip(le - 0.45, wingY(zc) + 0.05, AN225_FUSE_Z + sgn * zc, 1.0, 0.22, 13.5, mat('#aab0b6', 0.55, 0.05), tiltAt(zc));
+      const g = new THREE.Group();
+      g.position.set(le + 0.5, wingYC(zc) + 0.1, AN225_FUSE_Z + sgn * zc);
+      g.rotation.x = tilt;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.22, 13.5), slatMat);
+      strip.position.set(-0.55, 0, 0);
+      g.add(strip);
+      group.add(g);
+      slatGroups.push({ g, baseX: le + 0.5 });
     }
+    // flaps: two segments on the trailing edge, sliding aft and down
     for (const zc of [7.5, 22.5]) {
       const [, te] = chordAt(zc);
-      wingStrip(te - 0.7, wingY(zc) - 0.28, AN225_FUSE_Z + sgn * zc, 1.7, 0.16, 14.5, mat('#aab0b6', 0.55, 0.05), tiltAt(zc));
+      const g = new THREE.Group();
+      g.position.set(te - 2.2, wingYC(zc) - 0.1, AN225_FUSE_Z + sgn * zc);
+      g.rotation.x = tilt;
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.16, 14.5), slatMat);
+      strip.position.set(1.1, 0, 0);
+      g.add(strip);
+      group.add(g);
+      flapGroups.push({ g, baseX: te - 2.2, baseY: wingYC(zc) - 0.1 });
     }
-    wingStrip(chordAt(15)[1] - 0.7, wingY(15) - 0.28, AN225_FUSE_Z + sgn * 15, 1.7, 0.18, 0.2, dark);
+    // spoilers: four panels on top, hinged at their front edge, lifting up
     for (const zc of [8, 14, 20, 26]) {
-      wingStrip(3, wingY(zc) + 0.03, AN225_FUSE_Z + sgn * zc, 1.2, 0.05, 2.2, dark, tiltAt(zc));
+      const [le, te] = chordAt(zc);
+      const c = te - le;
+      const hx = le + 0.62 * c;
+      const g = new THREE.Group();
+      g.position.set(hx, wingSurfY(zc, 0.62) + 0.03, AN225_FUSE_Z + sgn * zc);
+      g.rotation.x = tilt;
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12 * c, 0.05, 2.2), dark);
+      panel.position.set(0.06 * c, 0, 0);
+      g.add(panel);
+      group.add(g);
+      spoilerGroups.push({ g });
     }
-    // panel lines on the wing top, so it reads as a wing and not a flat slab
-    for (const xs of [-3.5, 2.5]) {
+    // panel lines on the wing top, following the curved skin
+    for (const f of [0.25, 0.5, 0.75]) {
       for (const zc of [7.5, 22.5, 37]) {
-        wingStrip(xs, wingY(zc) + 0.05, AN225_FUSE_Z + sgn * zc, 0.05, 0.03, 14.5, panelLine, tiltAt(zc));
+        const [le] = chordAt(zc);
+        const line = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 14.5), panelLine);
+        line.position.set(le + f * wingChord(zc), wingSurfY(zc, f) + 0.02, AN225_FUSE_Z + sgn * zc);
+        line.rotation.x = tilt;
+        group.add(line);
       }
     }
     for (const zc of [14, 28]) {
       const [le, te] = chordAt(zc);
-      wingStrip((le + te) / 2, wingY(zc) + 0.05, AN225_FUSE_Z + sgn * zc, te - le, 0.03, 0.06, panelLine, tiltAt(zc));
+      const line = new THREE.Mesh(new THREE.BoxGeometry(te - le, 0.03, 0.06), panelLine);
+      line.position.set((le + te) / 2, wingSurfY(zc, 0.5) + 0.02, AN225_FUSE_Z + sgn * zc);
+      line.rotation.x = tilt;
+      group.add(line);
     }
+    // flap-track fairings under the wing, drooping with the flaps
     for (const zc of [10, 20, 28]) {
       const fair = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), grey);
       fair.scale.set(1.4, 0.32, 0.5);
-      fair.position.set(2, wingY(zc) - 0.95, AN225_FUSE_Z + sgn * zc);
+      fair.position.set(2, wingBotY(zc) - 0.15, AN225_FUSE_Z + sgn * zc);
       group.add(fair);
+      fairingGroups.push(fair);
     }
     // fuel cap on the tip
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16), dark);
     cap.position.set(3.2, wingY(44.2) + 0.05, AN225_FUSE_Z + sgn * 44.2);
     group.add(cap);
+    // landing light under the leading edge, with a soft halo
+    const landMat = new THREE.MeshBasicMaterial({ color: '#fff6c8' });
+    const land = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), landMat);
+    land.position.set(chordAt(18)[0] + 0.2, wingSurfYBot(18, 0.05) + 0.05, AN225_FUSE_Z + sgn * 18);
+    group.add(land);
+    const landHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: '#fff6c8', transparent: true, opacity: 0.5, depthWrite: false }));
+    landHalo.position.copy(land.position);
+    landHalo.scale.setScalar(1.4);
+    group.add(landHalo);
   }
+  // vortex generators: small fins on the upper surface, two rows of angled tabs
+  const vgGeo = new THREE.BoxGeometry(0.22, 0.14, 0.03);
+  const vgMat = mat('#9aa0a6', 0.55, 0.1);
+  const vgs = new THREE.InstancedMesh(vgGeo, vgMat, 42);
+  const vgDummy = new THREE.Object3D();
+  let vi = 0;
+  for (const side of [1, -1]) {
+    for (let z = 12; z <= 40; z += 1.4) {
+      const [le] = chordAt(z);
+      vgDummy.position.set(le + 1.0, wingSurfY(z, 0.07) + 0.07, AN225_FUSE_Z + side * z);
+      vgDummy.rotation.set(side * 0.045, (vi % 2 === 0 ? 0.35 : -0.35), 0);
+      vgDummy.updateMatrix();
+      vgs.setMatrixAt(vi++, vgDummy.matrix);
+    }
+  }
+  vgs.count = vi;
+  group.add(vgs);
 
   // navigation lights: red far tip, green near tip, white strobe on the tail
   const navRedMat = new THREE.MeshBasicMaterial({ color: '#ff4444', transparent: true, opacity: 0.95 });
@@ -790,9 +1547,11 @@ export function createAn225() {
   };
   tipLight(AN225_FUSE_Z + 44.2, navGreenMat);
   tipLight(AN225_FUSE_Z - 44.2, navRedMat);
+  // the tail strobe rides on the tail cone, so it lifts with the rear door
+  // v10: en la punta del cono nuevo (x=36.5), no en la punta antigua (41.2)
   const tailLight = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), navWhiteMat);
-  tailLight.position.set(41.2, AN225_FUSE_Y + 1.15, AN225_FUSE_Z);
-  group.add(tailLight);
+  tailLight.position.set(8.0, -0.8, 0);
+  rearHinge.add(tailLight);
   for (const [x, y] of [[6, AN225_FUSE_Y + 3.28], [6, AN225_FUSE_Y - 3.28]]) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), beaconMat);
     b.position.set(x, y, AN225_FUSE_Z);
@@ -800,18 +1559,48 @@ export function createAn225() {
   }
 
   // ── pylons + engines: the hero engine is the near inboard one (z = 0) ──
-  // the pylon's top meets the wing underside, which rises with span, so each
-  // station gets its own pylon with a rounded leading edge
+  // the pylon's top meets the wing underside (now a real airfoil, 2 m thick
+  // at the root), so the pylons are long — as on the real Mriya, the nacelles
+  // hang well below the high wing, roughly at fuselage-bottom level
   const pylonGeo = (topY) => extrudeShape(
     [[-1.2, topY], [-2.4, topY - 0.15], [-3.3, topY - 0.9], [-3.9, topY - 2.3], [-4.15, 1.8], [-3.9, 1.55], [-3.2, 1.35], [0.5, 1.45], [2.8, 1.6], [4.2, 2.4], [4.5, 3.8], [3.6, topY - 0.9], [2.6, topY - 0.15]],
     0.55, 0.1
   );
+  /** White spiral for the spinner nose: the swirl you see on a turning fan. */
+  const spiralTex = canvasTex(256, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = '#f2f3f4';
+    g.lineWidth = 15;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (let a = 0; a <= Math.PI * 5; a += 0.08) {
+      const r = 10 + (a / (Math.PI * 5)) * 108;
+      const x = w / 2 + Math.cos(a) * r;
+      const y = h / 2 + Math.sin(a) * r;
+      if (a === 0) g.moveTo(x, y);
+      else g.lineTo(x, y);
+    }
+    g.stroke();
+  });
+  /** The reverser's cascade vanes as a striped ring, uncovered when it opens. */
+  const grilleTex = canvasTex(512, 128, (g, w, h) => {
+    g.fillStyle = '#24272b';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#9aa0a6';
+    for (let x = 0; x < w; x += 16) g.fillRect(x, 0, 6, h);
+    g.fillStyle = '#5a6066';
+    g.fillRect(0, 8, w, 5);
+    g.fillRect(0, h - 13, w, 5);
+  });
   const shells = [];
+  const reverserGrilles = []; // one per shell: shown when the reverser opens
+  const smokePuffs = []; // one per shell: a puff of exhaust smoke on start-up
+  const reverseMists = []; // one per shell: forward spray while the reverser is open
   let heroPylon = null;
   let heroPylonMat = null;
   for (const z of AN225_ENGINE_Z) {
     const rel = Math.abs(z - AN225_FUSE_Z);
-    const topY = wingY(rel) - 0.95;
+    const topY = wingBotY(rel) + 0.1;
     const pylon = new THREE.Mesh(pylonGeo(topY), white);
     pylon.position.set(0, 0, z - 0.275); // extrude runs 0..0.55 in z: centre it
     group.add(pylon);
@@ -829,9 +1618,12 @@ export function createAn225() {
       pylon.material = heroPylonMat;
       continue; // the hero engine hangs here
     }
-    // v7: plain white nacelles (the quadjet's indigo/red livery used to bleed
-    // onto these shells) with the An-225's own blue band and yellow stripe
+    // v8: the real D-18T is 2.93 m wide with a 2.33 m fan; the shared shell
+    // is 3.37 m, so these five are scaled to 0.9 (nacelle Ø 3.03 m, fan
+    // Ø 2.49 m — within 7% of the real engine). The hero engine is the
+    // lesson's engine, shared with the quadjet, so it keeps its size.
     const shell = buildNacelleShell({ plain: true });
+    shell.scale.setScalar(0.9);
     shell.position.set(AN225_ENGINE_X, 0, z);
     const bandB = new THREE.Mesh(new THREE.CylinderGeometry(1.69, 1.69, 0.55, 48, 1, true).rotateZ(Math.PI / 2), blue);
     bandB.position.set(2.3, 0, 0);
@@ -846,50 +1638,162 @@ export function createAn225() {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(1.52, 0.05, 10, 64).rotateY(Math.PI / 2), steel);
     ring.position.set(0.06, 0, 0);
     shell.add(ring);
+    // spiral on the spinner nose, spinning with the fan
+    const spiral = new THREE.Mesh(
+      new THREE.CircleGeometry(0.17, 24),
+      new THREE.MeshStandardMaterial({ map: spiralTex, transparent: true, roughness: 0.35, metalness: 0.1 })
+    );
+    spiral.position.set(0.3, 0, 0);
+    spiral.rotation.y = -Math.PI / 2;
+    shell.userData.rotor.add(spiral);
+    // nozzle petals: a 12-sided flared ring at the exhaust
+    const petals = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.6, 0.68, 0.55, 12, 1, true).rotateZ(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: '#4a4d54', roughness: 0.45, metalness: 0.8, flatShading: true, side: THREE.DoubleSide })
+    );
+    petals.position.set(6.9, 0, 0);
+    shell.add(petals);
+    // fan face: the ring of outlet guide vanes behind the fan, so looking
+    // into the intake you see depth, not a flat grey disc
+    const ogv = new THREE.Mesh(
+      new THREE.CircleGeometry(1.35, 48),
+      new THREE.MeshStandardMaterial({ map: fanFaceTex, roughness: 0.6, metalness: 0.4 })
+    );
+    ogv.name = 'an225-ogv';
+    ogv.position.set(1.3, 0, 0);
+    ogv.rotation.y = -Math.PI / 2;
+    shell.add(ogv);
+    // heat-tinted ring at the nozzle exit: blued steel where the exhaust has cooked it
+    const heat = new THREE.Mesh(
+      new THREE.TorusGeometry(0.62, 0.045, 10, 32).rotateY(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: '#6f6488', roughness: 0.32, metalness: 1, envMapIntensity: 1.2 })
+    );
+    heat.name = 'an225-heat-ring';
+    heat.position.set(7.02, 0, 0);
+    shell.add(heat);
+    // reverser cascade grille: hidden until the sleeve slides back
+    const grille = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.56, 1.56, 0.7, 48, 1, true).rotateZ(Math.PI / 2),
+      new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.6, metalness: 0.4, side: THREE.DoubleSide })
+    );
+    grille.position.set(3.6, 0, 0);
+    grille.visible = false;
+    shell.add(grille);
+    reverserGrilles.push(grille);
+    // exhaust smoke puff, fired once when this engine starts: six balls
+    // that swell, drift aft and up, and fade over ~2 s
+    const puffMat = new THREE.MeshBasicMaterial({ color: '#cfd4d8', transparent: true, opacity: 0, depthWrite: false });
+    const puff = new THREE.Group();
+    const puffBalls = [];
+    const puffBases = [[0, 0, 0], [0.4, 0.25, 0.2], [0.3, -0.3, -0.25], [0.7, 0.1, -0.1], [0.5, 0.45, 0.35], [0.9, -0.2, 0.3]];
+    for (const [dx, dy, dz] of puffBases) {
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), puffMat);
+      ball.position.set(dx, dy, dz);
+      puff.add(ball);
+      puffBalls.push(ball);
+    }
+    puff.position.set(7.6, 0, 0);
+    shell.add(puff);
+    smokePuffs.push({ g: puff, mat: puffMat, balls: puffBalls, bases: puffBases, t: -1 });
+    // forward spray in front of the intake while the reverser is open
+    const mistMat = new THREE.SpriteMaterial({ map: softTex, color: '#dfe6ea', transparent: true, opacity: 0, depthWrite: false });
+    const mist = new THREE.Group();
+    for (const [dx, dy, dz] of [[-1.4, 0, 0], [-1.9, 0.4, 0.3], [-1.9, -0.35, -0.3]]) {
+      const sp = new THREE.Sprite(mistMat);
+      sp.position.set(dx, dy, dz);
+      sp.scale.setScalar(1.4);
+      mist.add(sp);
+    }
+    shell.add(mist);
+    reverseMists.push({ mat: mistMat });
     group.add(shell);
     shells.push(shell);
   }
 
+  // ── Buran pylons: two streamlined mounts on the crown, aft of the wing,
+  // where the space shuttle Buran was bolted on for its piggyback flights.
+  // (Only the mounts — the shuttle itself is not modelled.) The front one
+  // sits just behind the wing trailing edge, the rear one mid-fuselage.
+  const buranPylons = new THREE.Group();
+  buranPylons.name = 'an225-buran-pylons';
+  const buranProfile = [
+    [-1.8, 0], [-1.8, 0.5], [-1.2, 1.05], [-0.6, 1.25], [0.6, 1.25], [1.2, 1.05], [1.8, 0.5], [1.8, 0],
+  ];
+  // v10: the rear pylon moves from x=22 to x=14 — the cone now tapers
+  // from +14, so a pylon at 22 would stand on the narrow tail cone
+  for (const px of [9, 14]) {
+    const pylon = new THREE.Mesh(extrudeShape(buranProfile, 0.7, 0.06), white);
+    pylon.position.set(px, AN225_FUSE_Y + fuseR(px) - 0.15, AN225_FUSE_Z - 0.35);
+    buranPylons.add(pylon);
+    // flat mounting pad with two attachment lugs on top
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 0.9), dark);
+    pad.position.set(px, AN225_FUSE_Y + fuseR(px) + 1.15, AN225_FUSE_Z);
+    buranPylons.add(pad);
+    for (const dx of [-0.4, 0.4]) {
+      const lug = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.3, 0.5), steel);
+      lug.position.set(px + dx, AN225_FUSE_Y + fuseR(px) + 1.3, AN225_FUSE_Z);
+      buranPylons.add(lug);
+    }
+    // yellow band at the base, like the cheatline below
+    const band = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.18, 0.74), yellow);
+    band.position.set(px, AN225_FUSE_Y + fuseR(px) + 0.1, AN225_FUSE_Z);
+    buranPylons.add(band);
+  }
+  group.add(buranPylons);
+
   // ── twin tail: a high tailplane with a fin on each tip ──
+  // v10: medidas del GLB — estabilizador de 30 m de envergadura (antes 22 m),
+  // borde de ataque 22.9 en el centro y 33.2 en las puntas, borde de salida
+  // 33.2 en el centro y 37.3 en las puntas
   const tailGeo = extrudeShape(
-    [[36.5, -11], [40.5, -11], [41.5, 0], [40.5, 11], [36.5, 11], [33, 0]],
+    [[33.2, -15], [37.3, -15], [33.15, 0], [37.3, 15], [33.2, 15], [22.9, 0]],
     0.5, 0.08
   ).rotateX(Math.PI / 2);
   const tailplane = new THREE.Mesh(tailGeo, grey);
   tailplane.position.set(0, AN225_FUSE_Y + 2.6, AN225_FUSE_Z);
   group.add(tailplane);
-  const elevLine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 21), panelLine);
-  elevLine.position.set(40.2, AN225_FUSE_Y + 2.95, AN225_FUSE_Z);
+  const elevLine = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.04, 30), panelLine);
+  elevLine.position.set(32, AN225_FUSE_Y + 2.95, AN225_FUSE_Z);
   group.add(elevLine);
+  // stabiliser tip lights: green near, red far, like the wingtips
+  for (const side of [1, -1]) {
+    const tl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), side > 0 ? navGreenMat : navRedMat);
+    tl.position.set(35, AN225_FUSE_Y + 2.75, AN225_FUSE_Z + side * 14.8);
+    group.add(tl);
+  }
+  // v10: deriva del GLB — cuerda 30.2 → 42.0 en la base (antes 34.5 → 41.5),
+  // borde de ataque hasta 37.0 en la punta; sigue en las puntas del
+  // estabilizador, ahora a ±15.0 del eje (antes ±10.5)
   const finGeo = extrudeShape(
-    [[34.5, 6.6], [36, 6.6], [38.5, 15.6], [40.5, 15.6], [41.5, 6.6]],
+    [[30.2, 6.6], [32, 6.6], [37.0, 15.6], [40.5, 15.6], [42.0, 6.6]],
     0.3, 0.06
   );
   const logoTex = finLogo();
   for (const side of [1, -1]) {
     // fins are WHITE in the photo, with the blue logo and a yellow band
     const fin = new THREE.Mesh(finGeo, white);
-    fin.position.set(0, 0, AN225_FUSE_Z + side * 10.5 - 0.15);
+    fin.name = 'an225-fin';
+    fin.position.set(0, 0, AN225_FUSE_Z + side * 15.0 - 0.15);
     group.add(fin);
     // thin yellow band near the top of each fin
     const band = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.5, 0.34), yellow);
-    band.position.set(39.6, 13.9, AN225_FUSE_Z + side * 10.5);
+    band.position.set(39.6, 13.9, AN225_FUSE_Z + side * 15.0);
     band.rotation.z = -0.42;
     group.add(band);
     // rudder separation line on the outer face
     const rudder = new THREE.Mesh(new THREE.BoxGeometry(0.06, 7.2, 0.05), panelLine);
-    rudder.position.set(39.9, 11.0, AN225_FUSE_Z + side * 10.68);
+    rudder.position.set(39.9, 11.0, AN225_FUSE_Z + side * 15.18);
     rudder.rotation.z = -0.18;
     group.add(rudder);
     // Antonov Airlines globe logo on the outer face
     const logo = decal(logoTex, 3.0, 3.75);
     if (side < 0) logo.rotation.y = Math.PI;
-    logo.position.set(38.0, 10.6, AN225_FUSE_Z + side * 10.68);
+    logo.position.set(38.0, 10.6, AN225_FUSE_Z + side * 15.18);
     group.add(logo);
-    // fin tip cap
+    // fin tip cap, flat on the fin's flat top (v7's tilted cap stuck 0.4 m
+    // above the real 18.1 m height)
     const cap = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.12, 0.34), white);
-    cap.position.set(39.5, 15.65, AN225_FUSE_Z + side * 10.5);
-    cap.rotation.z = -0.42;
+    cap.position.set(39.5, 15.62, AN225_FUSE_Z + side * 15.0);
     group.add(cap);
   }
 
@@ -912,45 +1816,102 @@ export function createAn225() {
     }
     a.name = 'an225-axle';
   };
+  // brake disc between the two wheels of an axle, visible from the front/rear
+  const brakeMat = mat('#2a2d31', 0.5, 0.8);
+  const addBrake = (a) => {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.1, 24).rotateX(Math.PI / 2), brakeMat);
+    a.add(disc);
+  };
+  // tyre tread rings: one torus per wheel, drawn as a single instanced mesh
+  const treadSpots = [];
   const GROUND = -2.46;
-  const WHEEL_R = 0.53;
+  // v10: rueda del GLB: 1.31 m de diametro (antes 1.06 m) y 0.54 m de ancho
+  const WHEEL_R = 0.655;
   const axleY = GROUND + WHEEL_R;
   // nose gear: two tandem axles, chrome piston, taxi lights on the leg
-  gear.add(rod([-36, 0.8, AN225_FUSE_Z], [-36, axleY + 0.6, AN225_FUSE_Z], 0.14, steel));
-  gear.add(rod([-36, axleY + 0.75, AN225_FUSE_Z], [-36, axleY + 0.05, AN225_FUSE_Z], 0.09, chrome));
-  gear.add(rod([-36, axleY + 0.5, AN225_FUSE_Z], [-34.6, 0.6, AN225_FUSE_Z], 0.05, steel)); // drag brace
-  for (const x of [-37, -35]) {
-    const a = axle(gearMat, [-0.32, 0.32], 0.85);
+  // v10: el morro va en x=-31.5 (GLB: 9.9 m detras del morro), no en -36
+  gear.add(rod([-31.5, 0.8, AN225_FUSE_Z], [-31.5, axleY + 0.6, AN225_FUSE_Z], 0.14, steel));
+  gear.add(rod([-31.5, axleY + 0.75, AN225_FUSE_Z], [-31.5, axleY + 0.05, AN225_FUSE_Z], 0.09, chrome));
+  gear.add(rod([-31.5, axleY + 0.5, AN225_FUSE_Z], [-30.1, 0.6, AN225_FUSE_Z], 0.05, steel)); // drag brace
+  for (const x of [-32.5, -30.5]) {
+    const a = axle(gearMat, [-0.32, 0.32], 1.06);
     a.position.set(x, axleY, AN225_FUSE_Z);
-    addCaps(a, 0.5);
+    addCaps(a, 0.56);
+    addBrake(a);
+    treadSpots.push([x, axleY, AN225_FUSE_Z - 0.32], [x, axleY, AN225_FUSE_Z + 0.32]);
     gear.add(a);
+  }
+  // nose gear doors, open alongside the leg, with a dark frame peeking
+  // around each panel so it reads as a separate door
+  for (const side of [1, -1]) {
+    const ndf = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.66, 0.04), dark);
+    ndf.position.set(-31.5, axleY + 1.3, AN225_FUSE_Z + side * 0.52);
+    ndf.rotation.y = side * 0.15;
+    gear.add(ndf);
+    const nd = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.06), white);
+    nd.position.set(-31.5, axleY + 1.3, AN225_FUSE_Z + side * 0.55);
+    nd.rotation.y = side * 0.15;
+    gear.add(nd);
   }
   const taxiMat = new THREE.MeshBasicMaterial({ color: '#fff6c8' });
   for (const side of [1, -1]) {
     const t = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), taxiMat);
-    t.position.set(-36.7, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
+    t.position.set(-32.2, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
     gear.add(t);
+    // halo around each taxi light: they are ON, not just bright dots
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: '#fff6c8', transparent: true, opacity: 0.55, depthWrite: false }));
+    halo.position.set(-32.2, axleY + 1.15, AN225_FUSE_Z + side * 0.22);
+    halo.scale.setScalar(1.1);
+    gear.add(halo);
   }
+  // the taxi lights throw a real pool of warm light ahead of the nose gear
+  const taxiSpot = new THREE.SpotLight('#fff3c4', 40, 55, 0.42, 0.55, 1.4);
+  taxiSpot.position.set(-32.1, axleY + 1.1, AN225_FUSE_Z);
+  taxiSpot.target.position.set(-62, -2.4, AN225_FUSE_Z);
+  gear.add(taxiSpot, taxiSpot.target);
   // main gears: one long tandem bogie per side, 7 axles of 2 wheels each
+  // v10: medidas del GLB — bogie de x=-7.6 a +2.4 (antes 1 a 13, se salia
+  // por detras del ala), paso 1.67 m (antes 2.0 m), bogies a ±3.1 del eje
+  // (antes ±4.2), ruedas de 1.31 m
   for (const side of [1, -1]) {
-    const z = AN225_FUSE_Z + side * 4.2;
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(13.5, 0.3, 0.5), gearMat.dark);
-    beam.position.set(7, axleY + 0.15, z);
+    const z = AN225_FUSE_Z + side * 3.1;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.3, 0.5), gearMat.dark);
+    beam.position.set(-2.6, axleY + 0.15, z);
     gear.add(beam);
-    gear.add(rod([3, 0.8, z], [3, axleY + 0.3, z], 0.16, steel));
-    gear.add(rod([11, 0.8, z], [11, axleY + 0.3, z], 0.16, steel));
-    gear.add(rod([3, axleY + 0.75, z], [3, axleY + 0.05, z], 0.1, chrome));
-    gear.add(rod([11, axleY + 0.75, z], [11, axleY + 0.05, z], 0.1, chrome));
-    gear.add(rod([7, 0.8, z], [7, axleY + 0.3, AN225_FUSE_Z + side * 1.2], 0.1, steel));
-    gear.add(rod([1, axleY + 0.15, z], [3, axleY + 0.9, z], 0.05, steel)); // torque links
-    gear.add(rod([13, axleY + 0.15, z], [11, axleY + 0.9, z], 0.05, steel));
+    gear.add(rod([-5.4, 0.8, z], [-5.4, axleY + 0.3, z], 0.16, steel));
+    gear.add(rod([0.4, 0.8, z], [0.4, axleY + 0.3, z], 0.16, steel));
+    gear.add(rod([-5.4, axleY + 0.75, z], [-5.4, axleY + 0.05, z], 0.1, chrome));
+    gear.add(rod([0.4, axleY + 0.75, z], [0.4, axleY + 0.05, z], 0.1, chrome));
+    gear.add(rod([-2.6, 0.8, z], [-2.6, axleY + 0.3, AN225_FUSE_Z + side * 1.2], 0.1, steel));
+    gear.add(rod([-7.6, axleY + 0.15, z], [-5.4, axleY + 0.9, z], 0.05, steel)); // torque links
+    gear.add(rod([2.4, axleY + 0.15, z], [0.4, axleY + 0.9, z], 0.05, steel));
     for (let i = 0; i < 7; i++) {
-      const a = axle(gearMat, [-0.36, 0.36], 0.85);
-      a.position.set(1 + i * 2, axleY, z);
-      addCaps(a, 0.53);
+      const a = axle(gearMat, [-0.36, 0.36], 1.06);
+      a.position.set(-7.6 + i * 1.67, axleY, z);
+      addCaps(a, 0.6);
+      addBrake(a);
+      treadSpots.push([-7.6 + i * 1.67, axleY, z - 0.36], [-7.6 + i * 1.67, axleY, z + 0.36]);
       gear.add(a);
     }
+    // main gear door: a long panel hanging alongside the bogie, open, with its dark frame
+    const mdf = new THREE.Mesh(new THREE.BoxGeometry(10.1, 2.26, 0.04), dark);
+    mdf.position.set(-2.6, axleY + 1.4, z + side * 0.92);
+    gear.add(mdf);
+    const md = new THREE.Mesh(new THREE.BoxGeometry(10.0, 2.2, 0.06), white);
+    md.position.set(-2.6, axleY + 1.4, z + side * 0.95);
+    gear.add(md);
   }
+  // tyre treads: one instanced torus per wheel
+  const treadGeo = new THREE.TorusGeometry(0.655, 0.03, 6, 24);
+  const treads = new THREE.InstancedMesh(treadGeo, tyre, treadSpots.length);
+  const treadDummy = new THREE.Object3D();
+  treadSpots.forEach(([x, y, zz], i) => {
+    treadDummy.position.set(x, y, zz);
+    treadDummy.rotation.set(0, 0, 0);
+    treadDummy.updateMatrix();
+    treads.setMatrixAt(i, treadDummy.matrix);
+  });
+  gear.add(treads);
   group.add(gear);
 
   group.traverse((o) => {
@@ -960,8 +1921,36 @@ export function createAn225() {
     }
   });
 
+  // ── apron: a concrete stand under the An-225, with oil, tyre scuffs and
+  // a taxi line — only while the aircraft is on the ground (update() shows
+  // it with the runway, and fades it with the runway's own alpha) ──
+  const apronTex = apronTexture();
+  const apronMat = new THREE.MeshStandardMaterial({
+    map: apronTex, roughness: 0.94, metalness: 0,
+    transparent: true, opacity: 0,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const apron = new THREE.Mesh(new THREE.PlaneGeometry(170, 140).rotateX(-Math.PI / 2), apronMat);
+  apron.name = 'an225-apron';
+  apron.position.set(0, -2.40, AN225_FUSE_Z);
+  apron.receiveShadow = true;
+  apron.visible = false;
+  group.add(apron);
+
   let doorT = 0; // 0 shut → 1 fully open
   let doorTarget = 0;
+  let rearDoorT = 0; // the rear cargo door, same pattern
+  let rearDoorTarget = 0;
+  let craneT = 1; // 1 parked at the back of the hold → 0 at the front
+  let craneTarget = 1;
+  // v9 motion: flaps/slats/spoilers ease inside the aircraft (real flaps take
+  // ~7 s, not half a second), and the gear flexes as cargo loads
+  let flT = 0;
+  let slT = 0;
+  let spT = 0;
+  let loadFlex = 0;
+  const startFactor = [0, 0, 0, 0, 0]; // one spool-up factor per shell engine
+  let startClock = 0;
   let lastRev = -1;
   let clock = 0;
   return {
@@ -974,9 +1963,11 @@ export function createAn225() {
       group.add(o);
       return o;
     },
-    /** Turn the five shell engines' fans by an angle (rad). */
+    /** Turn the five shell engines' fans by an angle (rad), each at its own spool-up. */
     spin(da) {
-      for (const s of shells) s.userData.rotor.rotation.x += da;
+      for (let i = 0; i < shells.length; i++) {
+        shells[i].userData.rotor.rotation.x += da * startFactor[i];
+      }
     },
     /** Fade the hero engine's pylon out as the engine is pulled apart (0 assembled → 1 apart). */
     setExplode(ex) {
@@ -993,13 +1984,44 @@ export function createAn225() {
     get door() {
       return doorT;
     },
+    /** The rear cargo door: 0 shut → 1 open (eased in update). */
+    setRearDoor(t) {
+      rearDoorTarget = Math.min(1, Math.max(0, t));
+    },
+    get rearDoor() {
+      return rearDoorT;
+    },
+    /** The overhead crane: 1 parked at the back → 0 at the front of the hold. */
+    setCrane(t) {
+      craneTarget = Math.min(1, Math.max(0, t));
+    },
+    get craneX() {
+      return craneMoving.position.x;
+    },
+    /** Read-outs for the geometry checks (flaps in radians, slats in metres). */
+    get flapAngle() {
+      return flapGroups[0] ? flapGroups[0].g.rotation.z : 0;
+    },
+    get slatX() {
+      return slatGroups[0] ? slatGroups[0].g.position.x - slatGroups[0].baseX : 0;
+    },
+    get spoilerAngle() {
+      return spoilerGroups[0] ? spoilerGroups[0].g.rotation.z : 0;
+    },
+    get startFactors() {
+      return [...startFactor];
+    },
     update(v, dt = 0) {
       clock += dt;
+      // the apron only exists while the aircraft is on the ground
+      apron.visible = !!v.ground;
+      if (apron.visible) apronMat.opacity = Math.min(1, v.ground.alpha ?? 1);
       const rev = v.reverseAll ?? v.reverse ?? 0;
       if (rev !== lastRev) {
         lastRev = rev;
         for (const s of shells) s.userData.setReverse(rev);
       }
+      for (const g of reverserGrilles) g.visible = rev > 0.02;
       const want = v.door ?? doorTarget;
       if (Math.abs(want - doorT) > 0.0005) {
         doorT += (want - doorT) * (1 - Math.exp(-dt * 2.2));
@@ -1010,6 +2032,90 @@ export function createAn225() {
       // the ramp slides out of the hold and tilts down to the ground as the door opens
       ramp.position.x = -27 - 14.5 * doorT;
       ramp.rotation.z = 0.42 * doorT;
+      const wantRear = v.rearDoor ?? rearDoorTarget;
+      if (Math.abs(wantRear - rearDoorT) > 0.0005) {
+        rearDoorT += (wantRear - rearDoorT) * (1 - Math.exp(-dt * 2.2));
+        if (Math.abs(wantRear - rearDoorT) <= 0.0005) rearDoorT = wantRear;
+      }
+      // the tail cone swings up; the rear ramp slides out aft and tilts down
+      rearHinge.rotation.z = rearDoorT * 1.15;
+      rearRamp.position.x = 34 + 7 * rearDoorT;
+      rearRamp.rotation.z = -0.3 * rearDoorT;
+      // the hold lights come up when a door opens
+      holdLight.intensity = 8 + 30 * Math.max(doorT, rearDoorT);
+      rearHoldLight.intensity = 4 + 26 * rearDoorT;
+      // the crane travels along its rails
+      const craneWant = v.crane ?? craneTarget;
+      if (Math.abs(craneWant - craneT) > 0.0005) {
+        craneT += (craneWant - craneT) * (1 - Math.exp(-dt * 1.5));
+        if (Math.abs(craneWant - craneT) <= 0.0005) craneT = craneWant;
+      }
+      craneMoving.position.x = -38 + 20 * craneT;
+      // flaps, slats and spoilers: eased HERE, slowly, like the real thing —
+      // flaps take ~7 s to travel, slats ~3 s, spoilers snap up in ~1 s
+      const fl = v.flaps ?? 0;
+      const sl = v.slats ?? fl;
+      const sp = v.spoilers ?? 0;
+      const easeTo = (cur, target, rate) => cur + THREE.MathUtils.clamp(target - cur, -rate * dt, rate * dt);
+      flT = easeTo(flT, fl, 0.14);
+      slT = easeTo(slT, sl, 0.3);
+      spT = easeTo(spT, sp, 1.0);
+      for (const s of slatGroups) {
+        s.g.position.x = s.baseX - 0.7 * slT;
+        s.g.rotation.z = 0.32 * slT;
+      }
+      for (const f of flapGroups) {
+        f.g.position.x = f.baseX + 0.4 * flT;
+        f.g.position.y = f.baseY - 0.15 * flT;
+        f.g.rotation.z = -0.62 * flT;
+      }
+      for (const s of spoilerGroups) s.g.rotation.z = 0.86 * spT;
+      for (const f of fairingGroups) f.rotation.z = -0.28 * flT;
+      // engine start: the five shells spool up one by one, 0.9 s apart, with
+      // a puff of smoke and a shudder as each one catches
+      const running = v.an225Running ?? true;
+      startClock = running ? startClock + dt : 0;
+      for (let i = 0; i < shells.length; i++) {
+        const delay = running ? i * 0.9 : 0;
+        const target = running && startClock > delay ? 1 : 0;
+        const prev = startFactor[i];
+        startFactor[i] += (target - startFactor[i]) * (1 - Math.exp(-dt * (target > 0 ? 1.1 : 2.0)));
+        if (prev < 0.12 && startFactor[i] >= 0.12) smokePuffs[i].t = 0;
+        const f = startFactor[i];
+        const vib = 4 * f * (1 - f);
+        shells[i].position.y = 0.02 * Math.sin(clock * 43 + i * 1.7) * vib;
+        shells[i].position.x = AN225_ENGINE_X + 0.008 * Math.sin(clock * 57 + i * 2.3) * vib;
+        const puff = smokePuffs[i];
+        if (puff.t >= 0) {
+          puff.t += dt;
+          const k = puff.t / 2.2;
+          if (k >= 1) {
+            puff.t = -1;
+            puff.mat.opacity = 0;
+          } else {
+            puff.mat.opacity = 0.5 * (1 - k);
+            for (let b = 0; b < puff.balls.length; b++) {
+              const ball = puff.balls[b];
+              const base = puff.bases[b];
+              ball.position.set(base[0] + 3.5 * k, base[1] + 0.6 * k, base[2]);
+              ball.scale.setScalar(0.5 + 3 * k);
+            }
+          }
+        }
+      }
+      // reverser spray in front of the intakes, and the airframe's shudder:
+      // a tremble while spooling up, a fine tremble at full power, and the
+      // gear settling a few centimetres as cargo comes aboard
+      for (let i = 0; i < reverseMists.length; i++) {
+        reverseMists[i].mat.opacity = rev > 0.02 ? rev * 0.28 * (0.75 + 0.25 * Math.sin(clock * 8 + i * 2.1)) : 0;
+      }
+      const meanStart = startFactor.reduce((a, b) => a + b, 0) / startFactor.length;
+      const transient = meanStart * (1 - meanStart);
+      group.position.y = 0.006 * Math.sin(clock * 53) * meanStart + 0.012 * Math.sin(clock * 43 + 1.2) * transient;
+      group.position.z = 0.004 * Math.sin(clock * 47 + 2.0) * (meanStart * 0.5 + transient);
+      const loadTarget = Math.max(doorT, rearDoorT);
+      loadFlex += THREE.MathUtils.clamp(loadTarget - loadFlex, -0.8 * dt, 0.8 * dt);
+      gear.position.y = -0.05 * loadFlex + 0.004 * Math.sin(clock * 53 + 0.6) * meanStart;
       // lights: white tail strobe double-flashes, red beacons pulse, nav lights stay on
       const ph = clock % 1.5;
       navWhiteMat.opacity = ph < 0.08 || (ph > 0.2 && ph < 0.28) ? 1 : 0.1;

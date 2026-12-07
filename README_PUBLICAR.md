@@ -29,6 +29,10 @@ pistones cromados y luces de taxi, y una lista de «Detalles» en la ficha que
 lleva a cada vista. Se corrigieron los hotspots solapados de bodega y cabina y
 el encuadre inicial del An-225.
 
+La v8 corrige las proporciones del An-225 con números reales (fuselaje de 7.0 m de diámetro, no 6.4; ala con perfil aerodinámico real de 2.0 m de espesor en raíz, no una losa de 0.9 m; nacelas D-18T a escala real; cámara general con lente más larga y más lejos) y lo lleva al siguiente nivel de detalle: pilones dorsales del Buran con su ficha y narración propia, puerta de carga trasera con rampa, slats/flaps/spoilers animados, grúa cenital que se mueve por la bodega, más carga (contenedor, transformador, palets con red), cubierta superior de descanso de la tripulación, arranque de motores uno por uno con humo y vibración, y un recorrido guiado de 8 paradas por el avión. Todo verificado en Node (43 comprobaciones de geometría y movimiento).
+
+La v9 es el salto al realismo: el An-225 ya no parece un modelo de juguete. Por fuera, pintura blanca con clearcoat y reflejo del cielo, piel de fuselaje y de ala con tono distinto por panel, líneas de paneles, remaches, rótulos «NO STEP» y «JET A-1», suciedad leve y hollín de escape detrás de los motores y del APU; ventanillas con marco y cristal que refleja, limpiaparabrisas, cúpula GPS, luces de punta del estabilizador y una plataforma de hormigón con manchas de aceite, marcas de neumáticos y línea de taxi bajo el avión. Por dentro, moqueta en cabina y cubierta de descanso, asientos con relieve, paneles de interruptores en las consolas y suelo de bodega de chapa estriada. En luces y sombras, sombras suaves (PCFSoft) y mapa de sombras 4K en la vista general del An-225, con un interruptor nuevo «Realista» en Controles del motor (activado por defecto; al quitarlo, las sombras vuelven a ser las de antes). En movimiento, el fuselaje vibra al arrancar y a plena potencia, el tren se comprime unos centímetros al cargar, los flaps tardan ~7 s como los de verdad, el humo de arranque es más denso y se disipa, y con la reversa se ve el chorro hacia adelante. Las estelas de aire de los 6 motores son más densas. Todo verificado en Node (62 comprobaciones en `verify-an225-v9.mjs`).
+
 ## Dónde está publicado
 
 - **Repositorio:** https://github.com/orlagg22/Avion.github.io
@@ -40,7 +44,7 @@ el encuadre inicial del An-225.
 No hace falta instalar nada para publicarlo: GitHub Pages lo compila solo
 cada vez que subas cambios a la rama `main`.
 
-## Actualizar el sitio con una versión nueva (v5)
+## Actualizar el sitio con una versión nueva (v9)
 
 El ZIP `noryx-studio.zip` trae el proyecto completo (sin `node_modules`
 ni `dist`, que `.gitignore` ya excluye).
@@ -52,7 +56,7 @@ ni `dist`, que `.gitignore` ya excluye).
    repositorio `Avion.github.io`, sobrescribiendo los archivos.
    (No borres la carpeta oculta `.git` de tu copia local.)
 3. Haz commit con un mensaje como
-   `Noryx Studio v5: subtítulos centrados y Antonov An-225`.
+   `Noryx Studio v9: An-225 super realista (materiales PBR, sombras suaves, plataforma, vibración)`.
 4. Haz push a `main`.
 5. En GitHub, ve a la pestaña **Actions** del repositorio y espera a que el
    flujo «Deploy to GitHub Pages» termine en verde (1–2 minutos).

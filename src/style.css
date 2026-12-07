@@ -741,6 +741,26 @@ body[data-mode='play'] #play-panel { display: block; }
   background: rgba(26, 21, 44, 0.86);
 }
 
+/* ───────── An-225 guided tour banner ───────── */
+#an225-tour {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  background: rgba(26, 21, 44, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+#an225-tour-label { font-weight: 600; letter-spacing: 0.02em; }
+
 /* ───────── Caption ───────── */
 #caption {
   position: fixed;

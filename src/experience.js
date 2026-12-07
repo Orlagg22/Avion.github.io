@@ -59,11 +59,14 @@ export async function createExperience(canvas) {
     powerPreference: 'high-performance',
   });
   let quality = 'high';
+  // "Realista" (the HUD toggle, on by default): soft shadows and a 4K shadow
+  // map on the An-225 wide view. Off, shadows are exactly as before.
+  let realistic = true;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY.high.pixelRatio));
   renderer.toneMapping = THREE.NeutralToneMapping; // keeps livery and diagram colours as authored
   renderer.localClippingEnabled = true;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap; // soft contact shadows at the top preset
   renderer.shadowMap.autoUpdate = false; // post.js updates it once per frame, in the base pass
 
   const scene = new THREE.Scene();
@@ -236,8 +239,27 @@ export async function createExperience(canvas) {
     POST.haze.on = q.haze;
     fanBlur.enabled = q.fanBlur;
     env.sun.castShadow = q.shadows;
+    applyShadowMode();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatio));
     resize();
+  }
+
+  /** Soft shadows only at the top preset with Realista on; changing the
+   * shadow type needs every material's program rebuilt, so do it here. */
+  function applyShadowMode() {
+    const type = quality === 'high' && realistic ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    if (renderer.shadowMap.type === type) return;
+    renderer.shadowMap.type = type;
+    scene.traverse((o) => {
+      if (!o.material) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) m.needsUpdate = true;
+    });
+  }
+
+  /** The HUD's Realista / Rendimiento switch. */
+  function setRealistic(on) {
+    realistic = !!on;
+    applyShadowMode();
   }
 
   /** Make the scene match the view. `dt` is real seconds since the last frame. */
@@ -268,6 +290,9 @@ export async function createExperience(canvas) {
       shadowWide = wantShadow;
       env.setShadow(wantShadow);
     }
+    // Realista: the whole 84 m aircraft gets a 4K shadow map, so the wing's
+    // shadow on the fuselage and the gear's shadow on the apron stay crisp
+    env.setShadowSize(realistic && isAn225 && v.wide ? 4096 : 2048);
     const far = v.ground ? FAR.ground : FAR.sky;
     if (camera.far !== far) {
       camera.far = far;
@@ -292,13 +317,14 @@ export async function createExperience(canvas) {
       u.uReverse.value = i === 0 ? v.reverse : (v.reverseAll ?? v.reverse);
       u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
     }
-    // the An-225's five shells: same clock, same throttle, same reversers
+    // the An-225's five shells: same clock, same throttle, same reversers.
+    // Their wakes run denser: six big fans move a lot more air than four.
     for (const m of airflowsAn225) {
       m.visible = an225.group.visible;
       const u = m.material.uniforms;
       u.uTime.value = flowTime;
       u.uStrength.value = v.flow;
-      u.uDensity.value = v.flowDensity;
+      u.uDensity.value = v.flowDensity * 1.5;
       u.uAmbient.value = v.ambient * AMBIENT_SCALE;
       u.uBypass.value = 1 - v.jet;
       u.uReverse.value = v.reverseAll ?? v.reverse;
@@ -356,8 +382,12 @@ export async function createExperience(canvas) {
     apply,
     setFov,
     setQuality,
+    setRealistic,
     get quality() {
       return quality;
+    },
+    get realistic() {
+      return realistic;
     },
     /** Slide the whole picture by this many px: right and down are positive. */
     setShift(px, py = 0) {

@@ -23,7 +23,7 @@ const VIEW_LABELS = {
  *   state.gear, flaps (0..1), ground, spoilers, reverse   the wing-and-wheels view
  *   state.cut (0..1), flow   the cabin view
  */
-export function createPlane({ state, aircraft, an225, camera, narration, onChange, onCard, onGo, onLand, onAircraftChange }) {
+export function createPlane({ state, aircraft, an225, camera, narration, onChange, onCard, onGo, onLand, onAircraftChange, onTour }) {
   const panel = $('aircraft-panel');
   const viewBtns = [...panel.querySelectorAll('#ac-view button')];
   const sections = [...panel.querySelectorAll('section[data-for]')];
@@ -31,6 +31,13 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
   const quadSystems = $('ac-quad-systems');
   const an225Info = $('ac-an225-info');
   const doorBtns = [...panel.querySelectorAll('.ac-door-btn')];
+  const rearDoorBtns = [...panel.querySelectorAll('.ac-rear-door-btn')];
+  const startBtn = $('ac-an225-start');
+  const tourBtn = $('ac-an225-tour');
+  const craneBtn = $('ac-crane');
+  const flapsAn225 = $('ac-flaps-an225');
+  const flapsAn225Out = $('ac-flaps-an225-out');
+  const spoilersAn225 = $('ac-spoilers-an225');
   const el = {
     air: $('ac-air'), hyd: $('ac-hyd'), elec: $('ac-elec'),
     gear: $('ac-gear'), flaps: $('ac-flaps'), flapsOut: $('ac-flaps-out'), ground: $('ac-ground'),
@@ -71,6 +78,9 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
   // the An-225's "Escuchar" button (its own narration, voice Aria es-MX)
   const narrSlot = $('ac-an225-narrate');
   if (narrSlot && narration) narrSlot.appendChild(listenButton('an225', narration, 'Escuchar'));
+  // the Buran pylons' own short narration (an225buran.mp3, same voice)
+  const buranSlot = $('ac-an225buran-narrate');
+  if (buranSlot && narration) buranSlot.appendChild(listenButton('an225buran', narration, 'Escuchar: el Buran'));
 
   // little "i" buttons that open a details card
   panel.querySelectorAll('.chips').forEach((row) => {
@@ -98,6 +108,13 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
     engTitle.firstChild.textContent = isAn225 ? 'Las 6 turbinas ' : 'Las 4 turbinas ';
     buildEngines(isAn225 ? 6 : 4);
     for (const b of doorBtns) b.textContent = state.door ? 'Cerrar la puerta de carga' : 'Abrir la puerta de carga';
+    for (const b of rearDoorBtns) b.textContent = state.rearDoor ? 'Cerrar la puerta trasera' : 'Abrir la puerta trasera';
+    if (startBtn) startBtn.textContent = state.an225Start ? '■ Apagar motores' : '▶ Arrancar motores';
+    if (flapsAn225) {
+      flapsAn225.value = String(Math.round(state.flaps * 100));
+      flapsAn225Out.textContent = flapName(state.flaps);
+    }
+    if (spoilersAn225) spoilersAn225.checked = state.spoilers;
     el.air.checked = state.air;
     el.hyd.checked = state.hyd;
     el.elec.checked = state.elec;
@@ -137,6 +154,37 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
       onChange('door');
     })
   );
+  rearDoorBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      state.rearDoor = !state.rearDoor;
+      sync();
+      onChange('rearDoor');
+    })
+  );
+  if (startBtn) startBtn.addEventListener('click', () => {
+    state.an225Start = !state.an225Start;
+    sync();
+    onChange('an225Start');
+  });
+  if (tourBtn) tourBtn.addEventListener('click', () => onTour?.());
+  if (craneBtn) craneBtn.addEventListener('click', () => {
+    state.crane = !state.crane;
+    sync();
+    onChange('crane');
+  });
+  if (flapsAn225) flapsAn225.addEventListener('input', () => {
+    state.flaps = flapsAn225.value / 100;
+    flapsAn225Out.textContent = flapName(state.flaps);
+    el.flaps.value = flapsAn225.value;
+    el.flapsOut.textContent = flapName(state.flaps);
+    onChange('flaps');
+  });
+  if (spoilersAn225) spoilersAn225.addEventListener('change', () => {
+    state.spoilers = spoilersAn225.checked;
+    el.spoilers.checked = spoilersAn225.checked;
+    sync();
+    onChange('spoilers');
+  });
   const bind = (input, key, what = key) =>
     input.addEventListener('change', () => {
       state[key] = input.checked;

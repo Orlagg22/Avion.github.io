@@ -29,4 +29,5 @@ part-lpt,part-lpt.mp3,21.680000,skipped
 part-nozzle,part-nozzle.mp3,22.280000,skipped
 part-lpShaft,part-lp-shaft.mp3,18.840000,skipped
 part-hpShaft,part-hp-shaft.mp3,25.240000,skipped
-an225,an225.mp3,29.600000,ok
+an225,an225.mp3,29.600000,skipped
+an225buran,an225buran.mp3,29.120000,ok
