@@ -220,10 +220,12 @@ export async function setupEnvironment(scene, renderer, { onChange } = {}) {
   // front. A soft hemisphere (pale sky above, warm concrete bounce below)
   // plus a gentle cool fill from front-below lift those faces to mid-grey
   // without touching the key light, the shadows or the exposure.
-  const fillHemi = new THREE.HemisphereLight('#c3d2e8', '#8f8678', 0.6);
+  // v14: stronger fills (0.6 → 0.75, 0.45 → 0.6) — the An-225's wing
+  // underside and tail read flat grey in the low sun (12°) without them.
+  const fillHemi = new THREE.HemisphereLight('#c3d2e8', '#8f8678', 0.75);
   fillHemi.layers.enableAll();
   scene.add(fillHemi);
-  const fillFront = new THREE.DirectionalLight('#dfe8f2', 0.45);
+  const fillFront = new THREE.DirectionalLight('#dfe8f2', 0.6);
   fillFront.position.set(-55, -35, 72);
   fillFront.layers.enableAll();
   scene.add(fillFront, fillFront.target);

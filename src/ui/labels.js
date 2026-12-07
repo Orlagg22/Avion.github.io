@@ -330,6 +330,14 @@ export function createLabels(engine, aircraft, an225) {
       if (it.dropped) continue;
       it.bx += (it.tx - it.bx) * k;
       it.by += (it.ty - it.by) * k;
+      // v14: hard-clamp the RENDERED position into the viewport. The rail
+      // layout clamps the targets, but the lerp lags a moving target while
+      // the camera flies or orbits — that transient is what cut the cards
+      // off the right edge in the screenshots.
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+      it.bx = Math.min(Math.max(8, it.bx), Math.max(8, W - 8 - it.w));
+      it.by = Math.min(Math.max(8, it.by), Math.max(8, H - 8 - it.h));
       it.el.style.transform = `translate(${it.bx.toFixed(1)}px, ${it.by.toFixed(1)}px)`;
 
       // leader: dot → nearest point on the box edge

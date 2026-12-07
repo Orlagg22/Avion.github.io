@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { latheX, wallProfile, sampleCurve } from './geometry.js';
 import { buildNacelleShell } from './engine.js';
+import { surfacePoint } from './an225Model.js';
 import { axle } from './gear.js';
 
 // Antonov An-225 Mriya, procedural, in the same world frame as the quadjet:
@@ -107,6 +108,124 @@ function liveryText(lines) {
       g.fillText(text, 1024, y);
       y += px + 70;
     }
+  });
+}
+
+/** A livery text drawn to fill its canvas width, so the letters land at the
+ * size the decal claims (liveryText's fixed 150 px leaves "ANTONOV 225"
+ * at half the decal's width). */
+function fittedText(text, w, h) {
+  return canvasTex(w, h, (g) => {
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = '#1f4fa3';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    let px = h * 0.9;
+    g.font = `700 ${px}px Inter, Arial, sans-serif`;
+    const tw = g.measureText(text).width;
+    px = Math.max(10, Math.floor(px * (w * 0.92) / Math.max(1, tw)));
+    g.font = `700 ${px}px Inter, Arial, sans-serif`;
+    g.fillText(text, w / 2, h / 2);
+  });
+}
+
+/** "МРІЯ" + the Ukrainian flag, sized to fill the sheet like the real nose. */
+function mpiaText() {
+  return canvasTex(2048, 384, (g) => {
+    g.clearRect(0, 0, 2048, 384);
+    g.fillStyle = '#1f4fa3';
+    g.textAlign = 'left';
+    g.textBaseline = 'middle';
+    let px = 340;
+    g.font = `700 ${px}px Inter, Arial, sans-serif`;
+    const tw = g.measureText('МРІЯ').width;
+    px = Math.max(10, Math.floor(px * 1180 / Math.max(1, tw)));
+    g.font = `700 ${px}px Inter, Arial, sans-serif`;
+    g.fillText('МРІЯ', 40, 200);
+    // the flag, right of the name
+    g.fillStyle = '#1f4fa3';
+    g.fillRect(1380, 84, 560, 100);
+    g.fillStyle = '#ffd21f';
+    g.fillRect(1380, 184, 560, 100);
+  });
+}
+
+/** The D-18T nacelle chevron: a swept blue triangle, point toward the
+ * intake, with a yellow top edge — the model's own nacelles wear it.
+ * `mirror` draws it point-right, for the far side (its plane is flipped). */
+function chevronTex(mirror = false) {
+  return canvasTex(512, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const X = (u) => (mirror ? w - u : u);
+    // blue swept triangle: point at the intake end, wide at the rear
+    g.fillStyle = '#1f4fa3';
+    g.beginPath();
+    g.moveTo(X(20), h * 0.52);
+    g.lineTo(X(w - 20), h * 0.08);
+    g.lineTo(X(w - 20), h * 0.96);
+    g.closePath();
+    g.fill();
+    // yellow edge along the top of the sweep
+    g.fillStyle = '#ffd21f';
+    g.beginPath();
+    g.moveTo(X(20), h * 0.52);
+    g.lineTo(X(w - 20), h * 0.08);
+    g.lineTo(X(w - 20), h * 0.2);
+    g.lineTo(X(120), h * 0.58);
+    g.closePath();
+    g.fill();
+  });
+}
+
+/** The fin's livery: the Antonov globe + AIRLINES over a swept blue/yellow
+ * band, like the model's outer fins. `mirror` flips the sweep for the far fin. */
+function finLiveryTex(mirror = false) {
+  return canvasTex(512, 640, (g, w, h) => {
+    g.clearRect(0, 0, w, h);
+    const X = (u) => (mirror ? w - u : u);
+    g.strokeStyle = '#1f4fa3';
+    g.lineWidth = 9;
+    g.beginPath();
+    g.arc(256, 180, 130, 0, Math.PI * 2);
+    g.stroke();
+    g.lineWidth = 5;
+    g.beginPath();
+    g.ellipse(256, 180, 130, 45, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(256, 180, 45, 130, 0, 0, Math.PI * 2);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(126, 180);
+    g.lineTo(386, 180);
+    g.stroke();
+    g.fillStyle = '#ffd21f';
+    g.font = '700 110px Inter, Arial, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('A', 256, 180);
+    g.fillStyle = '#1f4fa3';
+    g.font = '700 58px Inter, Arial, sans-serif';
+    g.fillText('ANTONOV', 256, 392);
+    g.font = '500 36px Inter, Arial, sans-serif';
+    g.fillText('A I R L I N E S', 256, 444);
+    // swept blue band below the logo, yellow edge on top, point forward
+    g.fillStyle = '#1f4fa3';
+    g.beginPath();
+    g.moveTo(X(40), 600);
+    g.lineTo(X(w - 40), 520);
+    g.lineTo(X(w - 40), 580);
+    g.lineTo(X(40), 640);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#ffd21f';
+    g.beginPath();
+    g.moveTo(X(40), 600);
+    g.lineTo(X(w - 40), 520);
+    g.lineTo(X(w - 40), 536);
+    g.lineTo(X(40), 616);
+    g.closePath();
+    g.fill();
   });
 }
 
@@ -225,12 +344,14 @@ function panelTexture() {
   });
 }
 
-/** Red seat fabric with a woven diamond pattern. */
+/** Dark slate-blue seat fabric with a woven diamond pattern.
+ * v14: was bright red (#8e2f2b) — through the open visor the red pilot
+ * seats read as toy pieces inside the black hold. */
 function seatTexture() {
   return canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#8e2f2b';
+    g.fillStyle = '#33455e';
     g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#6e201d';
+    g.strokeStyle = '#26374a';
     g.lineWidth = 3;
     for (let i = -8; i < 16; i++) {
       g.beginPath();
@@ -242,7 +363,7 @@ function seatTexture() {
       g.lineTo(i * 32, 256);
       g.stroke();
     }
-    g.fillStyle = '#a83a34';
+    g.fillStyle = '#3d5470';
     for (let x = 16; x < w; x += 32) for (let y = 16; y < h; y += 32) {
       g.beginPath();
       g.arc(x, y, 4, 0, Math.PI * 2);
@@ -495,22 +616,26 @@ function fanFaceTexture() {
  * The plane is 170 × 140 m centred on the fuselage (x 0, z FUSE_Z).
  */
 function apronTexture() {
+  // v14: 2048 px (was 1024 over 170 x 140 m — 6 px/m, so the slabs and
+  // stains blurred into clouds) with darker, wider joints, stronger oil
+  // and tyre marks and a bigger stand number, so the apron reads as
+  // concrete from the air instead of a painted sky.
   const R = rng(2250);
-  return canvasTex(1024, 1024, (g, w, h) => {
+  return canvasTex(2048, 2048, (g, w, h) => {
     g.fillStyle = '#676a6d';
     g.fillRect(0, 0, w, h);
     // patchy concrete
-    for (let i = 0; i < 900; i++) {
+    for (let i = 0; i < 3600; i++) {
       const v = (R() - 0.5) * 0.12;
       g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(20,22,24,${-v})`;
-      const r = 6 + R() * 26;
+      const r = 12 + R() * 52;
       g.beginPath(); g.arc(R() * w, R() * h, r, 0, Math.PI * 2); g.fill();
     }
-    // slab joints every 8 m (≈ 48 px)
-    g.strokeStyle = 'rgba(30,32,34,0.55)';
-    g.lineWidth = 2;
-    for (let x = 0; x <= w; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-    for (let y = 0; y <= h; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    // slab joints every 8 m (≈ 96 px)
+    g.strokeStyle = 'rgba(28,30,32,0.7)';
+    g.lineWidth = 4;
+    for (let x = 0; x <= w; x += 96) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let y = 0; y <= h; y += 96) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     const blob = (cx, cy, r, a) => {
       const grad = g.createRadialGradient(cx, cy, 0, cx, cy, r);
       grad.addColorStop(0, `rgba(18,18,20,${a})`);
@@ -522,24 +647,24 @@ function apronTexture() {
     const cyFor = (lz) => (0.5 - lz / 140) * h;
     const cxFor = (x) => ((x + 85) / 170) * w;
     for (const lz of [13.5, 22, 30.5, -13.5, -22, -30.5]) {
-      blob(cxFor(3.4), cyFor(lz), 34, 0.4);
-      blob(cxFor(3.4) + 14, cyFor(lz) + 8, 20, 0.3);
+      blob(cxFor(3.4), cyFor(lz), 68, 0.5);
+      blob(cxFor(3.4) + 28, cyFor(lz) + 16, 40, 0.35);
     }
     // tyre scuffs on the gear tracks (main ±4.2 m, nose 0, x 1..14 m / -35..-31 m, v12: el tren de morro va en -34/-32)
-    g.fillStyle = 'rgba(18,18,20,0.22)';
-    for (const lz of [4.2, -4.2]) g.fillRect(cxFor(1), cyFor(lz) - 5, cxFor(14) - cxFor(1), 10);
-    g.fillRect(cxFor(-35), cyFor(0) - 5, cxFor(-31) - cxFor(-35), 10);
+    g.fillStyle = 'rgba(18,18,20,0.3)';
+    for (const lz of [4.2, -4.2]) g.fillRect(cxFor(1), cyFor(lz) - 10, cxFor(14) - cxFor(1), 20);
+    g.fillRect(cxFor(-35), cyFor(0) - 10, cxFor(-31) - cxFor(-35), 20);
     // yellow taxi lead-in line along the centreline
-    g.strokeStyle = 'rgba(240,200,40,0.75)';
-    g.lineWidth = 5;
-    g.setLineDash([40, 30]);
+    g.strokeStyle = 'rgba(240,200,40,0.85)';
+    g.lineWidth = 10;
+    g.setLineDash([80, 60]);
     g.beginPath(); g.moveTo(0, cyFor(0)); g.lineTo(w, cyFor(0)); g.stroke();
     g.setLineDash([]);
     // stand number
-    g.fillStyle = 'rgba(240,242,244,0.6)';
-    g.font = '700 100px Inter, Arial, sans-serif';
+    g.fillStyle = 'rgba(240,242,244,0.75)';
+    g.font = '700 200px Inter, Arial, sans-serif';
     g.textAlign = 'center';
-    g.fillText('225', cxFor(-60), cyFor(0) - 40);
+    g.fillText('225', cxFor(-60), cyFor(0) - 80);
   });
 }
 
@@ -804,7 +929,11 @@ export function createAn225({ model = null } = {}) {
     edge.position.set(3.5, 0.15, side * 2.2);
     rearRamp.add(edge);
   }
-  rearRamp.position.set(28.5, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  // v14: stowed INSIDE the tail cone (x 16..23, where the cone is still
+  // 2.9–3.5 m in radius) and hidden — v13 parked it at x=34, spanning
+  // 34..41, four metres past the cone tip (x=37), floating in the air.
+  rearRamp.position.set(16, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
+  rearRamp.visible = false;
   group.add(rearRamp);
 
   if (!useModel) {
@@ -1141,7 +1270,10 @@ export function createAn225({ model = null } = {}) {
   for (let x = -41.5; x <= -16; x += 1) holdProfile.push([x, Math.max(0.06, fuseR(x) - 0.2)]);
   const holdTube = new THREE.Mesh(
     latheX(holdProfile, 48),
-    new THREE.MeshStandardMaterial({ color: '#23262b', roughness: 0.9, side: THREE.BackSide })
+    // v14: was near-black #23262b — through the open visor the whole nose
+    // read as a black toy box. A mid-grey tube with some sky reflection,
+    // lit by the new nose light, reads as a painted hold.
+    new THREE.MeshStandardMaterial({ color: '#454a51', roughness: 0.85, metalness: 0.05, envMapIntensity: 0.4, side: THREE.BackSide })
   );
   holdTube.position.set(0, AN225_FUSE_Y, AN225_FUSE_Z);
   // tread-plate floor (the texture repeats along the hold)
@@ -1154,7 +1286,7 @@ export function createAn225({ model = null } = {}) {
   const floor = new THREE.Mesh(new THREE.BoxGeometry(17, 0.18, 4.2), floorMat);
   floor.position.set(-24.5, AN225_FUSE_Y - 2.2, AN225_FUSE_Z);
   hold.add(holdTube, floor);
-  const ribMat = mat('#2c3138', 0.8, 0.1);
+  const ribMat = mat('#4a5058', 0.8, 0.1); // v14: was #2c3138 — black bars across the nose
   // the aft floor continues to the rear door, so the back of the hold is a
   // floor you can walk (and see) when the rear door opens
   // v10: el cono se estrecha desde +14 — el suelo trasero solo llega a +24,
@@ -1224,6 +1356,11 @@ export function createAn225({ model = null } = {}) {
   const holdLight = new THREE.PointLight('#ffe9b8', 30, 34, 1.6);
   holdLight.position.set(-28, AN225_FUSE_Y + 1.8, AN225_FUSE_Z);
   hold.add(holdLight);
+  // v14: a light at the nose mouth, ramping up with the visor (see
+  // update()) — the old light sat 13 m back, so the open nose was dark.
+  const noseLight = new THREE.PointLight('#ffe9b8', 0, 20, 1.4);
+  noseLight.position.set(-36, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
+  hold.add(noseLight);
   // a second light for the aft hold, lit when the rear door opens
   const rearHoldLight = new THREE.PointLight('#ffe9b8', 4, 26, 1.6);
   rearHoldLight.position.set(20, AN225_FUSE_Y + 1.5, AN225_FUSE_Z);
@@ -1762,6 +1899,11 @@ export function createAn225({ model = null } = {}) {
   const reverserGrilles = []; // one per shell: shown when the reverser opens
   const smokePuffs = []; // one per shell: a puff of exhaust smoke on start-up
   const reverseMists = []; // one per shell: forward spray while the reverser is open
+  // v14: the hero's chevron decals (hidden while the engine is exploded)
+  // and the fuselage "ANTONOV 225" title texts (shown only while the visor
+  // is open — see update()).
+  const heroChevrons = [];
+  const fuselageTitleTexts = [];
   let heroPylon = null;
   let heroPylonMat = null;
   // v12: a mitad de resolución (256×64): es una rejilla de rayas, no se nota
@@ -1939,8 +2081,13 @@ export function createAn225({ model = null } = {}) {
       const st = model.stations[i];
       const shell = new THREE.Group();
       shell.name = `an225-model-shell-${st.code}`;
-      shell.position.set(st.x, 0, st.z);
+      // v14: the shell rides at its measured fan-axis height (3.21 / 2.85 /
+      // 2.57 m) — v13 parked it at y=0, so the fan, smoke and reverse mist
+      // all hung a full nacelle diameter below the engine, and update()'s
+      // vibration overwrote y to ~0 every frame.
+      shell.position.set(st.x, st.fan.y, st.z);
       shell.userData.baseX = st.x;
+      shell.userData.baseY = st.fan.y;
       group.add(shell);
       // the engine's own meshes ride the shell, so the start-up shudder
       // moves the whole nacelle together
@@ -1948,13 +2095,15 @@ export function createAn225({ model = null } = {}) {
       // the fan spins on its own spinner, centred on the fan
       const rotor = new THREE.Group();
       rotor.name = `an225-model-rotor-${st.code}`;
-      rotor.position.set(st.fan.x - st.x, st.fan.y, 0);
+      rotor.position.set(st.fan.x - st.x, 0, 0);
       shell.add(rotor);
       rotor.attach(st.parts.find((m) => m.name.endsWith('-Fan')));
       shell.userData.rotor = rotor;
       // reverser cascade grille: hidden until the sleeve slides back
       const grille = new THREE.Mesh(
-        new THREE.CylinderGeometry(st.radius, st.radius, 0.7, 48, 1, true).rotateX(Math.PI / 2),
+        // v14: rotateZ, not rotateX — the v13 grille was a ring around the
+        // Z axis (a disc across the nacelle) instead of around the engine
+        new THREE.CylinderGeometry(st.radius, st.radius, 0.7, 48, 1, true).rotateZ(Math.PI / 2),
         grilleMat
       );
       grille.position.set((st.exhaustX - st.x) * 0.5, 0, 0);
@@ -1992,18 +2141,148 @@ export function createAn225({ model = null } = {}) {
     // hide the model's own near-inboard nacelle: the lesson engine hangs
     // there instead, on the model's own pylon (kept visible)
     for (const m of model.heroHide) m.visible = false;
-    // the hero engine wears the same Antonov bands as the other five
     const hs = model.heroStation;
-    const heroBandB = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.69 * AN225_ENGINE_SCALE, 1.69 * AN225_ENGINE_SCALE, 0.55 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), blue);
-    heroBandB.name = 'an225-hero-band-blue';
-    heroBandB.position.set(hs.x + 2.3 * AN225_ENGINE_SCALE, 0, hs.z);
-    group.add(heroBandB);
-    const heroBandY = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.7 * AN225_ENGINE_SCALE, 1.7 * AN225_ENGINE_SCALE, 0.14 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), yellow);
-    heroBandY.name = 'an225-hero-band-yellow';
-    heroBandY.position.set(hs.x + 2.68 * AN225_ENGINE_SCALE, 0, hs.z);
-    group.add(heroBandY);
+    // v14: the hero engine wears the model's own chevron, not the v13 ring
+    // bands (full rings that the real nacelles do not have, and they sat at
+    // y=0 while the engine is at y=3.21). One swept blue/yellow chevron per
+    // side, at the fan-axis height, on the aft two thirds of the cowl —
+    // where the model's own chevrons sit (measured on Engine-RM-Casing).
+    // They hide while the engine is exploded (see setExplode).
+    {
+      const chevX = hs.x + 1.72 * AN225_ENGINE_SCALE; // centre of the chevron
+      const chevY = hs.y + 0.25; // just above the engine axis, like the model
+      const chevZ = 1.68; // just proud of the 3.06 m cowl at that height
+      const tilt = Math.atan2(0.25, 1.63);
+      for (const side of [1, -1]) {
+        const wrap = new THREE.Group();
+        wrap.name = `an225-hero-chevron-${side > 0 ? 'near' : 'far'}`;
+        const m = decal(chevronTex(side < 0), 2.6, 0.9);
+        if (side < 0) m.rotation.y = Math.PI;
+        wrap.add(m);
+        wrap.position.set(chevX, chevY, hs.z + side * chevZ);
+        wrap.rotation.x = -side * tilt;
+        group.add(wrap);
+        heroChevrons.push(wrap);
+      }
+    }
+
+    // v14 — ERROR 1: the GLB's fuselage texture is MIRRORED on both sides
+    // (verified from the atlas: strip A reads tail-to-nose, strip B
+    // nose-to-tail, so "UR-82060" reads "0A058-RU" and "ANTONOV 225"
+    // reads "222 VONOTNA"). Fixing the UVs would mirror the cheatline
+    // too, so the mirrored texts are covered with opaque white patches
+    // and re-applied as readable canvas decals on both sides. The patch
+    // sits on the real skin (raycast against the GLB, falling back to
+    // the procedural profile); the text rides 0.03 m proud of the patch.
+    // Text centres (x, y) come from the atlas's letter bounds mapped
+    // onto the model: REG x 12.0..16.2, TITLE x -36.3..-33.7, MPIA
+    // x -31.8..-27.1, all on the livery band at y ≈ 4.4.
+    group.updateMatrixWorld(true);
+    const fuselageMesh = model.scene.getObjectByName('Fuselage');
+    const modelDecal = (tex, w, h, x, y, side, mesh, parent = group, proud = 0.06, orient = 'radial') => {
+      const wrap = new THREE.Group();
+      // subdivided, so conform() below can bend the sheet to the skin
+      const patch = new THREE.Mesh(
+        new THREE.PlaneGeometry(w + 0.35, h + 0.35, 8, 4),
+        new THREE.MeshStandardMaterial({ color: '#eceeeb', roughness: 0.4, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2 })
+      );
+      patch.position.z = -0.03;
+      wrap.add(patch);
+      const m = decal(tex, w, h);
+      // rebuild the decal on a subdivided plane (decal() makes a 1x1 plane)
+      m.geometry.dispose();
+      m.geometry = new THREE.PlaneGeometry(w, h, 8, 4);
+      if (side < 0) m.rotation.y = Math.PI;
+      wrap.add(m);
+      const surf = mesh
+        // the ray starts outside the airframe; the fins sit ~16 m off the
+        // centreline, so a 12 m start is still inside — retry further out
+        ? surfacePoint(mesh, x, y, side, AN225_FUSE_Z, 12)
+          ?? surfacePoint(mesh, x, y, side, AN225_FUSE_Z, 20)
+          ?? surfacePoint(mesh, x, y, side, AN225_FUSE_Z, 30)
+        : null;
+      if (surf) {
+        // v14: orient by the RADIAL direction from the fuselage axis, not
+        // by the hit face's normal — the GLB is faceted, so a face normal
+        // can sit 19° off the smooth surface and tilt the decal into the
+        // skin. (The fins are flat plates, so they use the face normal.)
+        const dir = orient === 'normal'
+          ? surf.normal.clone()
+          : new THREE.Vector3(0, surf.point.y - AN225_FUSE_Y, surf.point.z - AN225_FUSE_Z).normalize();
+        wrap.position.copy(surf.point).addScaledVector(dir, proud);
+        wrap.rotation.x = -side * Math.atan2(dir.y, Math.abs(dir.z));
+      } else {
+        const dy = y - AN225_FUSE_Y;
+        const s = Math.sqrt(Math.max(0.1, fuseR(x) ** 2 - dy ** 2)) + proud;
+        wrap.position.set(x, y, AN225_FUSE_Z + side * s);
+        wrap.rotation.x = -side * Math.atan2(dy, s);
+      }
+      parent.add(wrap);
+      // v14: hug the skin — the GLB's fuselage radius varies along x (a
+      // waist near x=14), so a flat sheet sinks at its corners. Push every
+      // vertex out to sit `proud` above the raycast skin at its own (x, y).
+      const conform = (target, p) => {
+        const geo = target.geometry;
+        const attr = geo.attributes.position;
+        target.updateWorldMatrix(true, false);
+        const v = new THREE.Vector3();
+        for (let i = 0; i < attr.count; i++) {
+          v.fromBufferAttribute(attr, i);
+          const world = v.clone().applyMatrix4(target.matrixWorld);
+          const hit = surfacePoint(mesh, world.x, world.y, side, AN225_FUSE_Z, 12)
+            ?? surfacePoint(mesh, world.x, world.y, side, AN225_FUSE_Z, 20)
+            ?? surfacePoint(mesh, world.x, world.y, side, AN225_FUSE_Z, 30);
+          if (!hit) continue;
+          const dir = orient === 'normal' ? hit.normal.clone()
+            : new THREE.Vector3(0, hit.point.y - AN225_FUSE_Y, hit.point.z - AN225_FUSE_Z).normalize();
+          const desired = hit.point.clone().addScaledVector(dir, p);
+          const local = target.worldToLocal(desired);
+          attr.setXYZ(i, local.x, local.y, local.z);
+        }
+        attr.needsUpdate = true;
+        geo.computeVertexNormals();
+      };
+      if (mesh) {
+        conform(m, proud);
+        conform(patch, proud - 0.03);
+      }
+      return { wrap, text: m, patch };
+    };
+    const regTex = fittedText('UR-82060', 2048, 512);
+    const titleTex = fittedText('ANTONOV 225', 2048, 384);
+    const mpiaTex = mpiaText();
+    for (const side of [1, -1]) {
+      const sfx = side > 0 ? 'near' : 'far';
+      const reg = modelDecal(regTex, 4.3, 1.1, 14.1, 4.4, side, fuselageMesh);
+      reg.wrap.name = `an225-decal-reg-${sfx}`;
+      const mpia = modelDecal(mpiaTex, 4.8, 0.9, -29.45, 4.4, side, fuselageMesh);
+      mpia.wrap.name = `an225-decal-mpia-${sfx}`;
+      // the nose title lives on BOTH the fuselage and the visor (they
+      // overlap in x -36.3..-34.4): the door's own title shows while the
+      // visor is shut, and the fuselage's shows once it swings up — so the
+      // fuselage text only appears with the door open, and its patch stays
+      // put (hidden behind the door while shut, covering the mirrored
+      // title once the nose is revealed).
+      const title = modelDecal(titleTex, 2.85, 0.55, -35.0, 4.38, side, fuselageMesh);
+      title.wrap.name = `an225-decal-title-fuselage-${sfx}`;
+      title.text.visible = false;
+      fuselageTitleTexts.push(title.text);
+      const door = modelDecal(titleTex, 3.85, 0.75, -36.3, 4.25, side, model.door.mesh, group);
+      door.wrap.name = `an225-decal-title-door-${sfx}`;
+      hinge.attach(door.wrap); // rides the visor when it opens
+    }
+    // the twin fins: the atlas's globe logos are small and pale, so the
+    // outer faces get a white patch + a full globe-and-chevron decal,
+    // raycast onto the real fin skin. 0.12 m proud (not 0.06): the fin
+    // tapers toward the tip, so a flat decal on the centre tangent would
+    // sink into the thicker lower half.
+    const finTex = (mirror) => finLiveryTex(mirror);
+    for (const [meshName, side] of [['R-TailFin-OS', 1], ['L-TailFin-OS', -1]]) {
+      const finMesh = model.scene.getObjectByName(meshName);
+      if (!finMesh) continue;
+      const fin = modelDecal(finTex(side < 0), 3.0, 3.75, 36.2, 10.1, side, finMesh, group, 0.12, 'normal');
+      fin.wrap.name = `an225-decal-fin-${side > 0 ? 'near' : 'far'}`;
+    }
   }
 
   // ── Buran pylons: two streamlined mounts on the crown, aft of the wing,
@@ -2296,6 +2575,9 @@ export function createAn225({ model = null } = {}) {
         heroPylonMat.opacity = o;
         heroPylon.visible = o > 0.01;
       }
+      // v14: the hero's chevron decals are painted on the assembled cowl —
+      // hide them while the engine is apart, or they float where it was.
+      for (const c of heroChevrons) c.visible = ex < 0.05;
     },
     /** The nose visor: 0 shut → 1 open (eased in update). */
     setDoor(t) {
@@ -2357,13 +2639,24 @@ export function createAn225({ model = null } = {}) {
         rearDoorT += (wantRear - rearDoorT) * (1 - Math.exp(-dt * 2.2));
         if (Math.abs(wantRear - rearDoorT) <= 0.0005) rearDoorT = wantRear;
       }
-      // the tail cone swings up; the rear ramp slides out aft and tilts down
+      // the tail cone swings up; the rear ramp slides out from under it and
+      // tilts down to the ground — stowed inside the cone while shut (x 16),
+      // so it can never float in the air like v13's (x 34, past the tip).
       rearHinge.rotation.z = rearDoorT * 1.15;
-      rearRamp.position.x = 34 + 7 * rearDoorT;
-      rearRamp.rotation.z = -0.3 * rearDoorT;
+      rearRamp.position.x = 16 + 12.5 * rearDoorT;
+      rearRamp.rotation.z = -0.65 * rearDoorT;
+      rearRamp.visible = rearDoorT > 0.02;
       // the hold lights come up when a door opens
-      holdLight.intensity = 8 + 30 * Math.max(doorT, rearDoorT);
+      // v14: the hold base is brighter (8 → 12) and the nose light ramps
+      // with the visor, so the open nose is lit instead of black; the
+      // flight-deck light comes up too, so the cabin reads through the glass.
+      holdLight.intensity = 12 + 30 * Math.max(doorT, rearDoorT);
       rearHoldLight.intensity = 4 + 26 * rearDoorT;
+      noseLight.intensity = 25 * doorT;
+      ckLight.intensity = 10 + 8 * doorT;
+      // the fuselage's nose title only shows once the visor swings up and
+      // reveals it — while shut, the door's own title is the one you see.
+      for (const t of fuselageTitleTexts) t.visible = doorT > 0.3;
       // the crane travels along its rails
       const craneWant = v.crane ?? craneTarget;
       if (Math.abs(craneWant - craneT) > 0.0005) {
@@ -2403,7 +2696,9 @@ export function createAn225({ model = null } = {}) {
         if (prev < 0.12 && startFactor[i] >= 0.12) smokePuffs[i].t = 0;
         const f = startFactor[i];
         const vib = 4 * f * (1 - f);
-        shells[i].position.y = 0.02 * Math.sin(clock * 43 + i * 1.7) * vib;
+        // v14: vibrate around the shell's own axis height (the model's
+        // shells sit at fan.y, not y=0) — v13 reset y to ~0 every frame.
+        shells[i].position.y = (shells[i].userData.baseY ?? 0) + 0.02 * Math.sin(clock * 43 + i * 1.7) * vib;
         shells[i].position.x = (shells[i].userData.baseX ?? AN225_ENGINE_X) + 0.008 * Math.sin(clock * 57 + i * 2.3) * vib;
         const puff = smokePuffs[i];
         if (puff.t >= 0) {

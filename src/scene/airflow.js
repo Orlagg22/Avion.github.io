@@ -178,13 +178,15 @@ const frag = /* glsl */ `
  *   sliced by the lesson's cutaway plane (the An-225's six wakes: they are
  *   not part of the cut-open hero engine, so the plane at z <= -0.01 would
  *   erase the two near-side engines' wakes entirely in Aircraft mode).
+ * @param {boolean} [opts.thin=false] — v14: a thinner, sparser stream for
+ *   the An-225's five shells: fewer ambient-lane streaks (the big halo
+ *   that read as a blue cloud under the wing) and a narrower width factor,
+ *   so the wake reads as air moving, not smoke.
  */
-export function createAirflow({ clipped = true } = {}) {
-  const counts = [
-    [0, 3600],
-    [1, 4600],
-    [2, 2000],
-  ];
+export function createAirflow({ clipped = true, thin = false } = {}) {
+  const counts = thin
+    ? [[0, 2400], [1, 3000], [2, 600]]
+    : [[0, 3600], [1, 4600], [2, 2000]];
   const total = counts.reduce((a, [, n]) => a + n, 0);
   const seed = new Float32Array(total * 4 * 4);
   const corner = new Float32Array(total * 4 * 2);
@@ -247,6 +249,8 @@ export function createAirflow({ clipped = true } = {}) {
   const mesh = new THREE.Mesh(geo, mat);
   mesh.frustumCulled = false;
   mesh.renderOrder = 5;
+  // v14: resize() scales every stream's uWidth by this factor
+  mesh.userData.widthFactor = thin ? 0.6 : 1;
   return mesh;
 }
 

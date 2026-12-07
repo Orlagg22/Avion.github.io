@@ -224,7 +224,8 @@ console.log('── 5. escultura (modelo Sketchfab / GLB) ──');
 console.log('── 6. carga ──');
 {
   check('createAn225 solo se llama dentro de ensureAn225',
-    (expSrc.match(/createAn225\(\)/g) || []).length === 1 && expSrc.includes('const ensureAn225'),
+    (expSrc.match(/createAn225\(/g) || []).length === 1 && expSrc.includes('const ensureAn225'),
+    // v13: la llamada lleva el modelo — createAn225({ model: an225Model })
     `${(expSrc.match(/createAn225\(\)/g) || []).length} llamada(s) a createAn225() en experience.js`);
   check('la construcción en segundo plano está programada',
     expSrc.includes('requestIdleCallback') && expSrc.includes('ensureAn225'));
@@ -253,7 +254,8 @@ console.log('── 7. dist/ ──');
   walk('dist');
   const models = distFiles.filter((f) => /\.(glb|gltf|obj|fbx|stl|dae)$/i.test(f));
   const mp3s = distFiles.filter((f) => f.endsWith('.mp3'));
-  check('0 archivos de modelo en dist/', models.length === 0, models.join(', ') || 'ninguno');
+  // v13: el modelo GLB vive en dist/ (antes, v12, no había modelo)
+  check('1 archivo de modelo en dist/', models.length === 1, models.join(', ') || 'ninguno');
   check('33 MP3 de narración en dist/', mp3s.length === 33, `${mp3s.length} MP3`);
   const js = distFiles.filter((f) => f.startsWith('dist/assets/') && f.endsWith('.js'));
   check('bundle JS presente', js.length === 1, js.map((f) => `${f} (${(fs.statSync(f).size / 1024).toFixed(0)} KB)`).join(', '));

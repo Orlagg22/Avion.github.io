@@ -149,8 +149,11 @@ export async function createExperience(canvas, opts = {}) {
     const stations = an225.modelStations;
     airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z, i) => {
       const s = stations ? stations[i + 1] : null;
-      const m = createAirflow({ clipped: false });
-      m.position.set(s ? s.x : ENGINE_X, 0, s ? s.z : z);
+      // v14: thin streams (fewer ambient streaks, narrower) on their
+      // measured fan-axis height — v13 parked them at y=0, under the wing,
+      // where six overlapping halos read as one blue cloud.
+      const m = createAirflow({ clipped: false, thin: true });
+      m.position.set(s ? s.x : ENGINE_X, s ? s.fan.y : 0, s ? s.z : z);
       m.userData.noPick = true;
       m.layers.set(LAYER.OVERLAY);
       rig.add(m);
@@ -268,11 +271,11 @@ export async function createExperience(canvas, opts = {}) {
     post.setSize(size.x, size.y);
     for (const m of airflows) {
       m.material.uniforms.uRes.value.copy(size);
-      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
+      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio() * (m.userData.widthFactor ?? 1);
     }
     for (const m of airflowsAn225) {
       m.material.uniforms.uRes.value.copy(size);
-      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
+      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio() * (m.userData.widthFactor ?? 1);
     }
     fitLights();
   }
@@ -352,19 +355,26 @@ export async function createExperience(canvas, opts = {}) {
       engine.root.scale.setScalar(isAn225 ? AN225_ENGINE_SCALE : 1);
       airflow.material.clippingPlanes = isAn225 ? null : clipPlanes;
       airflow.material.needsUpdate = true; // the program has to be rebuilt without the clip
+      // v14: on the Mriya the hero's cowl is plain white with the model's
+      // chevron (see an225.js) — the quadjet's red livery sheet would make
+      // it the odd engine out. Back on the quadjet it gets its livery back.
+      engine.setPlainCowl(isAn225);
     }
     // v13: with the model, the hero engine moves to the model's near
     // inboard station — its fan lines up with the model's other five
     // (the model's engines sit further forward and closer in than the
     // procedural shells did, so the old station would float between two
     // nacelles). Its wake moves with it.
+    // v14: the station carries the fan-axis HEIGHT too (3.21 m) — v13
+    // parked the engine (and its wake) at y=0, a full nacelle diameter
+    // below the other five, detached from its pylon.
     const useModel = isAn225 && !!an225?.model;
     if (useModel !== heroModel) {
       heroModel = useModel;
       const hs = useModel ? an225.heroStation : null;
-      heroBase.set(hs ? hs.x : ENGINE_X, 0, hs ? hs.z : 0);
-      engine.root.position.set(heroBase.x, 0, heroBase.z);
-      airflow.position.set(heroBase.x, 0, heroBase.z);
+      heroBase.set(hs ? hs.x : ENGINE_X, hs ? (hs.y ?? 0) : 0, hs ? hs.z : 0);
+      engine.root.position.set(heroBase.x, heroBase.y, heroBase.z);
+      airflow.position.set(heroBase.x, heroBase.y, heroBase.z);
     }
     aircraft.group.visible = v.aircraft && !isAn225;
     if (an225) an225.group.visible = v.aircraft && isAn225;
@@ -406,21 +416,26 @@ export async function createExperience(canvas, opts = {}) {
       const u = m.material.uniforms;
       u.uTime.value = flowTime;
       u.uStrength.value = v.flow;
-      u.uDensity.value = v.flowDensity;
-      u.uAmbient.value = v.ambient * AMBIENT_SCALE;
+      // v14: the hero's stream thins out on the Mriya (like the other five
+      // below) so it does not read as a cloud under the wing; on the
+      // quadjet it keeps its authored density.
+      u.uDensity.value = v.flowDensity * (i === 0 && heroAn225 ? 0.7 : 1);
+      u.uAmbient.value = v.ambient * AMBIENT_SCALE * (i === 0 && heroAn225 ? 0.35 : 1);
       u.uBypass.value = 1 - v.jet;
       u.uReverse.value = i === 0 ? v.reverse : (v.reverseAll ?? v.reverse);
       u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
     }
     // the An-225's five shells: same clock, same throttle, same reversers.
-    // Their wakes run denser: six big fans move a lot more air than four.
+    // v14: their wakes run THINNER than the quadjet's (density 0.6, ambient
+    // halo 0.35) — v13 ran them at 1.5x density, so six overlapping halos
+    // read as one big blue cloud under the wing.
     for (const m of airflowsAn225) {
       m.visible = an225?.group.visible ?? false;
       const u = m.material.uniforms;
       u.uTime.value = flowTime;
       u.uStrength.value = v.flow;
-      u.uDensity.value = v.flowDensity * 1.5;
-      u.uAmbient.value = v.ambient * AMBIENT_SCALE;
+      u.uDensity.value = v.flowDensity * 0.6;
+      u.uAmbient.value = v.ambient * AMBIENT_SCALE * 0.35;
       u.uBypass.value = 1 - v.jet;
       u.uReverse.value = v.reverseAll ?? v.reverse;
       u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
@@ -443,7 +458,7 @@ export async function createExperience(canvas, opts = {}) {
       shaking = shake > 0.001;
       engine.root.position.set(
         heroBase.x + 0.03 * shake * Math.sin(animTime * 71),
-        0.035 * shake * Math.sin(animTime * 83 + 1.3),
+        heroBase.y + 0.035 * shake * Math.sin(animTime * 83 + 1.3),
         heroBase.z + 0.025 * shake * Math.sin(animTime * 97 + 2.1)
       );
     }

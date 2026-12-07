@@ -319,14 +319,21 @@ export function createPlane({ state, aircraft, an225, camera, narration, onChang
           p.dy = Math.min(window.innerHeight - 20 - p.y, Math.max(114 - p.y, p.dy));
         }
       }
+      // v14: the pill's final box, hard-clamped into the viewport. The flip
+      // rule only guards the right edge, and a wide pill (or one placed
+      // from a stale width while the camera flies) could still run off
+      // either side — that is what cut the pills off the right edge.
+      const clampLeft = (left, w) => Math.min(Math.max(8, left), Math.max(8, window.innerWidth - 8 - w));
       pillRects = placed.map((p) => ({
-        x: p.flip ? p.x + 14 - p.w : p.x - 14,
+        x: clampLeft(p.flip ? p.x + 14 - p.w : p.x - 14, p.w),
         y: p.y + p.dy - p.h / 2,
         w: p.w,
         h: p.h,
       }));
       for (const p of placed) {
-        p.s.el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(${p.flip ? 'calc(-100% + 14px)' : '-14px'}, calc(-50% + ${p.dy.toFixed(1)}px))`;
+        const left = clampLeft(p.flip ? p.x + 14 - p.w : p.x - 14, p.w);
+        const anchorX = left + (p.flip ? p.w - 14 : 14);
+        p.s.el.style.transform = `translate(${anchorX.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(${p.flip ? 'calc(-100% + 14px)' : '-14px'}, calc(-50% + ${p.dy.toFixed(1)}px))`;
       }
     },
   };

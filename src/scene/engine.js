@@ -66,6 +66,7 @@ export function buildEngine() {
   const glows = []; // { key, mat, base, max, amt, hot, scope }
   const scopes = {}; // info id → { id, mats, byKey, dim, hi }
   const ghostBacks = []; // section twins of the shells that x-ray ghosts
+  const cowlMats = []; // the hero's cowl clones (M.cowl per scope): the red-livery sheet lives here
   const nacs = []; // sub-groups that vanish on a turbojet
   const reverser = { sleeves: [], hinges: [], extras: [] };
   let scope = null;
@@ -101,6 +102,10 @@ export function buildEngine() {
     if (!m) {
       m = register(src.clone(), { ghost });
       scope.byKey.set(key, m);
+      // v14: the hero engine's cowl clones (inlet + bypass scopes) — the
+      // only materials that wear the red-livery nacelle sheet — so the
+      // An-225 can repaint them plain white like the model's other five.
+      if (src === M.cowl) cowlMats.push(m);
     }
     return m;
   };
@@ -537,6 +542,44 @@ export function buildEngine() {
       emGain = g;
       arrowMat.emissiveIntensity = 0.55 * g;
       scopeList.forEach(paintScope);
+    },
+
+    /**
+     * v14: repaint the hero engine's cowl plain white (no livery sheet),
+     * like the An-225 model's own nacelles — or restore the quadjet's
+     * red-livery sheet. The map/bump/roughness are saved and restored, and
+     * `userData.base` follows the colour so paintScope keeps restoring the
+     * right one. Only the hero's two cowl clones are touched; the
+     * quadjet's neighbour shells (buildNacelleShell) are separate meshes.
+     */
+    setPlainCowl(on) {
+      for (const m of cowlMats) {
+        const u = m.userData;
+        if (on) {
+          if (!u._plainSaved) {
+            u._plainSaved = {
+              map: m.map, bumpMap: m.bumpMap, roughnessMap: m.roughnessMap,
+              roughness: m.roughness, base: u.base.clone(),
+            };
+          }
+          m.map = null;
+          m.bumpMap = null;
+          m.roughnessMap = null;
+          m.color.set('#e9ebec');
+          u.base.set('#e9ebec');
+          m.roughness = 0.36;
+        } else if (u._plainSaved) {
+          const s = u._plainSaved;
+          m.map = s.map;
+          m.bumpMap = s.bumpMap;
+          m.roughnessMap = s.roughnessMap;
+          m.roughness = s.roughness;
+          u.base.copy(s.base);
+          m.color.copy(s.base);
+          u._plainSaved = null;
+        }
+        m.needsUpdate = true;
+      }
     },
 
     /**

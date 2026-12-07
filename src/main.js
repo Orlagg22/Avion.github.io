@@ -91,12 +91,23 @@ const plane = {
   gear: false, flaps: 0, ground: false, spoilers: false, reverse: false,
   cut: 1, flow: true, // the cabin: how far the skin is opened, and whether the air is shown
 };
+let savedGround = false; // the quadjet's ground setting, restored when leaving the An-225 (v14)
 /** The camera homes for the aircraft on screen (the An-225 is far bigger). */
 const currentAircraftViews = () => (plane.aircraft === 'an225' ? AN225_VIEWS : AIRCRAFT_VIEWS);
 /** Switch aircraft everywhere: both panels, the scene and the address. */
 function setAircraft(id) {
   if (id !== 'quad' && id !== 'an225') return;
   stopAn225Tour();
+  // v14: the Mriya is a parked aircraft — it always sits on its apron, so
+  // switching to it turns the ground on (the runway + apron), and switching
+  // back restores the quadjet's own setting. v13 left the ground off by
+  // default, so the An-225 floated over the sky shader's pink cloud deck.
+  if (id === 'an225' && plane.aircraft !== 'an225') {
+    savedGround = plane.ground;
+    plane.ground = true;
+  } else if (id === 'quad' && plane.aircraft === 'an225') {
+    plane.ground = savedGround;
+  }
   plane.aircraft = id;
   planePanel.sync();
   panel.sync();

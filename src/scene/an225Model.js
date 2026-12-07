@@ -39,9 +39,107 @@ export async function loadAn225Model() {
   return analyzeAn225Model(gltf);
 }
 
-/** Meshes of the GLB by name. Node transforms are identity in this file
- * (verified when it was converted), so a mesh's geometry box IS its box in
- * model coordinates. */
+/**
+ * v14: reassign the GLB's materials by mesh name. The FlightGear file
+ * shares one white+atlas material (ac3dmat1-tex) across ~everything, so
+ * the wing reads pinkish-grey from below (the atlas's wing region is a
+ * salmon-tinted white), the tyres/hubs/struts are all the same dark
+ * grey, and the windows are nearly black. Cloning per category (never
+ * mutating the shared material) gives: clean sky-reflecting white on
+ * the wing/tailplanes/nacelles, readable tyres with metal hubs and
+ * chrome struts, and glass windows the flight deck shows through.
+ * The fuselage/door/fin-outer keep their atlas map (the livery lives
+ * there) with a lower roughness and a stronger environment response.
+ */
+export function polishAn225ModelMaterials(scene) {
+  const cache = new Map();
+  const std = (key, opts) => {
+    if (!cache.has(key)) cache.set(key, new THREE.MeshStandardMaterial(opts));
+    return cache.get(key);
+  };
+  const phys = (key, opts) => {
+    if (!cache.has(key)) cache.set(key, new THREE.MeshPhysicalMaterial(opts));
+    return cache.get(key);
+  };
+  const cleanWhite = () => std('white', { color: '#e9ebec', roughness: 0.38, metalness: 0.05, envMapIntensity: 1.25 });
+  const cowlWhite = () => std('cowl', { color: '#eceeeb', roughness: 0.35, metalness: 0.05, envMapIntensity: 1.1 });
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const n = o.name;
+    const base = o.material;
+    const keepTex = (key, roughness, envMapIntensity) => {
+      // clone the atlas material: same map, better light response
+      if (!cache.has(key)) {
+        const m = base.clone();
+        m.roughness = roughness;
+        m.envMapIntensity = envMapIntensity;
+        cache.set(key, m);
+      }
+      return cache.get(key);
+    };
+    if (n === 'Fuselage-Windows') {
+      // real glass: the dark flight deck shows through instead of a black slab
+      o.material = phys('glass', {
+        color: '#a8c4d8', roughness: 0.06, metalness: 0, transparent: true,
+        opacity: 0.5, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 2.0,
+      });
+    } else if (/-Tyre$/.test(n)) {
+      o.material = std('tyre', { color: '#232527', roughness: 0.92, metalness: 0, envMapIntensity: 0.4 });
+    } else if (/-Hub$/.test(n)) {
+      o.material = std('hub', { color: '#d3d6da', roughness: 0.28, metalness: 0.9, envMapIntensity: 1.2 });
+    } else if (/-Strut$/.test(n)) {
+      o.material = std('strut', { color: '#e8ebee', roughness: 0.16, metalness: 1.0, envMapIntensity: 1.4 });
+    } else if (/-(CDoor|LDoor|UDoor|IS-Door|OS-Door)$/.test(n)) {
+      o.material = std('geardoor', { color: '#eceeeb', roughness: 0.4, metalness: 0.05, envMapIntensity: 1.0 });
+    } else if (/WheelWell$/.test(n)) {
+      o.material = std('well', { color: '#33363b', roughness: 0.9, metalness: 0, envMapIntensity: 0.4 });
+    } else if (/^Engine-[A-Z]{2}-(Casing|Bypass-C|Jetpipe|Jetpipe-C|Mount)/.test(n)) {
+      o.material = cowlWhite();
+    } else if (/^Engine-[A-Z]{2}-Fan$/.test(n)) {
+      o.material = keepTex('fan', 0.5, 0.8);
+    } else if (/^Engine-[A-Z]{2}-(Intake-Liner|Bypass-Liner|Jetpipe-Liner)/.test(n)) {
+      o.material = keepTex('liner', 0.6, 0.5);
+    } else if (/^[LR]-TailFin-OS$/.test(n)) {
+      // outer fin: keep the atlas (the Antonov globe lives there)
+      o.material = keepTex('finos', 0.4, 1.1);
+    } else if (/^[LR]-TailFin-IS$/.test(n)) {
+      o.material = cleanWhite();
+    } else if (/^[LR]-(Wing|TailPlane|Elevator|Aileron|Flap|Flap-Cover|Wing-Slat)/.test(n)
+      || /^[LR]W-(Spoilers|Flap-Br)/.test(n)
+      || /^[LR][LU]-Rudder-/.test(n)
+      || /^[LR]-TailFin-C$/.test(n)) {
+      // wing, tailplane and control surfaces: clean white, no atlas map —
+      // the atlas's wing region is a pinkish-grey wash that kills the volume
+      o.material = cleanWhite();
+    } else if (/^(Fuselage|FrontCargoDoor|DoorLeft|UC-Blister)$/.test(n)) {
+      o.material = keepTex('fuselage', 0.42, 1.1);
+    } else {
+      o.material = keepTex('default', 0.42, 1.1);
+    }
+  });
+}
+
+/**
+ * v14: the exact surface point + outward normal on a model mesh at a
+ * given (x, y) on one side — a raycast from outside the airframe toward
+ * the centreline, so decal patches sit on the real skin, not on the
+ * procedural profile (the GLB's nose is blunter than FUSE). Call after
+ * the model's matrixWorld is up to date; returns null if the ray misses.
+ */
+export function surfacePoint(mesh, x, y, side, centreZ = -13.5, offset = 12) {
+  const origin = new THREE.Vector3(x, y, centreZ + side * offset);
+  const dir = new THREE.Vector3(0, 0, -side);
+  const ray = new THREE.Raycaster(origin, dir);
+  const hits = ray.intersectObject(mesh, false);
+  if (!hits.length) return null;
+  const h = hits[0];
+  return {
+    point: h.point.clone(),
+    normal: h.face.normal.clone().transformDirection(h.object.matrixWorld).normalize(),
+  };
+}
+
+
 function collectMeshes(scene) {
   const byName = new Map();
   scene.traverse((o) => {
@@ -184,6 +282,10 @@ export function analyzeAn225Model(gltf) {
   // hangs from it.
   const heroHide = stations[0].parts.filter((m) => !m.name.includes('Mount'));
 
+  // v14: materials by mesh name (clean wing, readable gear, glass
+  // windows) — after measuring, so the polish cannot move a station.
+  polishAn225ModelMaterials(scene);
+
   return {
     gltf,
     scene,
@@ -196,7 +298,11 @@ export function analyzeAn225Model(gltf) {
       size: [AN225_MODEL_LENGTH, AN225_MODEL_HEIGHT, AN225_MODEL_SPAN],
     },
     stations,
-    heroStation: { x: stations[0].x, z: stations[0].z },
+    // v14: the hero station carries the fan-axis HEIGHT too (3.21 m).
+    // v13 only carried x/z, so the lesson engine hung at y=0 — a full
+    // nacelle diameter below the model's other five, detached from its
+    // pylon — and its wake hung under the wing with it.
+    heroStation: { x: stations[0].x, y: stations[0].fan.y, z: stations[0].z },
     door: { mesh: doorMesh, hinge: doorHinge },
     flaps,
     slats,
