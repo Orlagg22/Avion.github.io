@@ -214,6 +214,20 @@ export async function setupEnvironment(scene, renderer, { onChange } = {}) {
   sun.layers.enableAll(); // lit in every pass, so the light setup never changes between passes
   scene.add(sun, sun.target);
 
+  // v11 fill: the low sun (12°) leaves everything that faces down or
+  // forward — the An-225's nose, its belly, the wing underside — lit only
+  // by the dim lower half of the sky, so they read as a black blob from the
+  // front. A soft hemisphere (pale sky above, warm concrete bounce below)
+  // plus a gentle cool fill from front-below lift those faces to mid-grey
+  // without touching the key light, the shadows or the exposure.
+  const fillHemi = new THREE.HemisphereLight('#c3d2e8', '#8f8678', 0.6);
+  fillHemi.layers.enableAll();
+  scene.add(fillHemi);
+  const fillFront = new THREE.DirectionalLight('#dfe8f2', 0.45);
+  fillFront.position.set(-55, -35, 72);
+  fillFront.layers.enableAll();
+  scene.add(fillFront, fillFront.target);
+
   let photo = null;
 
   const pmrem = new THREE.PMREMGenerator(renderer);

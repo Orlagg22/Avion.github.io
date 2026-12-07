@@ -20,6 +20,13 @@ export const AN225_LENGTH = 84;
 export const AN225_SPAN = 88.4;
 // z of each nacelle. The first is the explored (hero) engine; the rest are shells.
 export const AN225_ENGINE_Z = [0, 8.5, 17, -27, -35.5, -44];
+
+// v11: all six D-18T nacelles are the same size. The shared shell is 3.37 m
+// across, the real D-18T 2.93 m; 0.908 lands the nacelle at 3.06 m
+// (fan Ø 2.52 m). The five shells scale by this, and the hero engine — the
+// lesson's engine, shared with the quadjet — is scaled to it by
+// experience.js while the Mriya is on screen, then restored to 1.
+export const AN225_ENGINE_SCALE = 0.908;
 // x of the nacelle front lip, same as the hero engine
 export const AN225_ENGINE_X = -3.2;
 
@@ -396,21 +403,24 @@ function wingSkinTexture() {
     g.fillRect(0, 0, w, h);
     for (let r = 0; r < 12; r++) {
       for (let c = 0; c < 8; c++) {
-        const v = (R() - 0.5) * 0.08;
+        // v11: subtler panel tones — from below, in shade, the old ±0.08
+        // patches plus the strong lines made the wing read as a flat grey
+        // plank with black seams
+        const v = (R() - 0.5) * 0.05;
         g.fillStyle = v > 0 ? `rgba(255,255,255,${v})` : `rgba(110,118,125,${-v})`;
         g.fillRect(c * (w / 8), r * (h / 12), w / 8, h / 12);
       }
     }
-    g.strokeStyle = 'rgba(70,76,82,0.45)';
+    g.strokeStyle = 'rgba(70,76,82,0.22)';
     g.lineWidth = 1.5;
     for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
       g.beginPath(); g.moveTo(f * w, 0); g.lineTo(f * w, h); g.stroke();
     }
-    g.strokeStyle = 'rgba(70,76,82,0.32)';
+    g.strokeStyle = 'rgba(70,76,82,0.18)';
     for (let r = 1; r < 12; r++) {
       g.beginPath(); g.moveTo(0, r * (h / 12)); g.lineTo(w, r * (h / 12)); g.stroke();
     }
-    g.fillStyle = 'rgba(70,76,82,0.4)';
+    g.fillStyle = 'rgba(70,76,82,0.18)';
     for (const f of [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]) {
       for (let y = 6; y < h; y += 12) g.fillRect(f * w - 1, y, 2, 2);
     }
@@ -419,8 +429,8 @@ function wingSkinTexture() {
       const cy = (1 - v) * h;
       const grad = g.createLinearGradient(0.72 * w, 0, w, 0);
       grad.addColorStop(0, 'rgba(26,26,26,0)');
-      grad.addColorStop(0.35, 'rgba(26,26,26,0.28)');
-      grad.addColorStop(1, 'rgba(26,26,26,0.12)');
+      grad.addColorStop(0.35, 'rgba(26,26,26,0.2)');
+      grad.addColorStop(1, 'rgba(26,26,26,0.1)');
       g.fillStyle = grad;
       g.fillRect(0.72 * w, cy - 22, 0.28 * w, 44);
     }
@@ -584,15 +594,25 @@ export function createAn225() {
   const gearMat = { steel, chrome, dark: mat('#4a4d54', 0.5, 0.8), tyre, hub };
   const panelLine = mat('#5d646b', 0.7, 0.1, { transparent: true, opacity: 0.55 });
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: '#0e161d', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.5,
-    clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.6, side: THREE.DoubleSide,
+    // v11: the windshield is glass, not a black hole. A lighter blue-grey
+    // tint, lower opacity and a stronger sky reflection, so the flight deck
+    // shows through it and the panes catch the sky instead of reading black
+    // (the old #0e161d at 0.5 over the dark cockpit was the black blob on
+    // the nose in the front view).
+    color: '#33505f', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.32,
+    clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 2.0, side: THREE.DoubleSide,
   });
   // cabin windows: a dark frame with a reflective glass inset, not a flat dark box
   const windowGlassMat = new THREE.MeshPhysicalMaterial({
-    color: '#0d141a', roughness: 0.06, metalness: 0.1,
-    clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.6,
+    color: '#22384a', roughness: 0.05, metalness: 0.1,
+    clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 2.0,
   });
   const windowFrameMat = mat('#3a4046', 0.45, 0.6);
+  // v11: mid-grey frames for the windshield and the gear doors. The old
+  // near-black #20242a read as black holes on the nose (windshield mullions,
+  // brow, wipers) and as black squares under it (gear-door frames).
+  const glassFrame = mat('#4d5257', 0.5, 0.5);
+  const doorFrame = mat('#5a6066', 0.55, 0.4);
   /** Soft round sprite for light halos and exhaust mist. */
   const softTex = canvasTex(128, 128, (g, w, h) => {
     const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -718,7 +738,11 @@ export function createAn225() {
   const rearProfile = FUSE.filter(([x]) => x >= 28.5).map(([x, r]) => [x, r]);
   const rearInner = rearProfile.map(([x, r]) => [x, Math.max(0, r - 0.12)]);
   const rearDoorGeo = latheX(wallProfile(rearProfile, rearInner), 96);
-  const rearDoorMat = skinDoorMat(0.12, 0.5);
+  // v11: the offset was 0.5, which samples the texture's top half — the dark
+  // inner-wall grey (#3a3f45) — so the whole tail cone rendered dark grey.
+  // The outer skin lives in v 0..0.5 (canvas bottom half), like the nose
+  // visor's offset 0; 0 keeps the panel rings at the same 1.5 m spacing.
+  const rearDoorMat = skinDoorMat(0.12, 0);
   const rearHinge = new THREE.Group();
   rearHinge.name = 'an225-rear-door';
   rearHinge.position.set(28.5, rearHingeY, AN225_FUSE_Z);
@@ -871,22 +895,22 @@ export function createAn225() {
   group.add(glassWedge);
   // dark frames over the glass, suggesting the separate panes
   for (const side of [1, -1]) {
-    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08), dark);
+    const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.08), glassFrame);
     mullion.position.set(-41.1, AN225_FUSE_Y + 3.0, AN225_FUSE_Z + side * 1.2);
     mullion.rotation.y = side * 0.6;
     group.add(mullion);
   }
-  const centrePost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.4, 0.08), dark);
+  const centrePost = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.4, 0.08), glassFrame);
   centrePost.position.set(-41.35, AN225_FUSE_Y + 3.1, AN225_FUSE_Z);
   centrePost.rotation.z = -0.3;
   group.add(centrePost);
-  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 3.4), dark);
+  const brow = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 3.4), glassFrame);
   brow.position.set(-41.2, AN225_FUSE_Y + 3.75, AN225_FUSE_Z);
   brow.rotation.z = -0.3;
   group.add(brow);
   // windshield wipers, parked at an angle on the glass
   for (const side of [1, -1]) {
-    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), dark);
+    const wiper = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.05), glassFrame);
     wiper.name = 'an225-wiper';
     wiper.position.set(-41.45, AN225_FUSE_Y + 2.95, AN225_FUSE_Z + side * 0.95);
     wiper.rotation.set(side * 0.5, 0, 0.5);
@@ -897,7 +921,13 @@ export function createAn225() {
   const cockpit = new THREE.Group();
   cockpit.name = 'an225-cockpit';
   const ckDark = mat('#2a2f34', 0.7, 0.1);
-  const ckTeal = new THREE.MeshStandardMaterial({ map: panelTexture(), roughness: 0.55, metalness: 0.05 });
+  // v11: the instrument panel glows softly on its own, so the flight deck
+  // reads through the windshield from outside instead of a dark void
+  const panelTex = panelTexture();
+  const ckTeal = new THREE.MeshStandardMaterial({
+    map: panelTex, roughness: 0.55, metalness: 0.05,
+    emissive: '#ffffff', emissiveMap: panelTex, emissiveIntensity: 0.45,
+  });
   const seatTex = seatTexture();
   const seatMat = new THREE.MeshStandardMaterial({ map: seatTex, bumpMap: seatTex, bumpScale: 0.02, roughness: 0.9, metalness: 0 });
   const swMat = new THREE.MeshStandardMaterial({ map: switchTexture(), roughness: 0.6, metalness: 0.05 });
@@ -998,8 +1028,9 @@ export function createAn225() {
   const feBack = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.9, 0.18), seatMat);
   feBack.position.set(-34.3, AN225_FUSE_Y + 2.45, AN225_FUSE_Z - 1.1);
   cockpit.add(feBack);
-  // warm cabin light so the deck reads from outside the glass
-  const ckLight = new THREE.PointLight('#fff2d8', 6, 7, 1.5);
+  // warm cabin light so the deck reads from outside the glass (v11: brighter,
+  // so the windshield shows the panel and seats instead of a black hole)
+  const ckLight = new THREE.PointLight('#fff2d8', 10, 7, 1.5);
   ckLight.position.set(-37, AN225_FUSE_Y + 3.3, AN225_FUSE_Z);
   cockpit.add(ckLight);
   group.add(cockpit);
@@ -1417,7 +1448,9 @@ export function createAn225() {
   const wingMat = new THREE.MeshPhysicalMaterial({
     map: wingSkin.map, roughnessMap: wingSkin.rough, bumpMap: wingSkin.map, bumpScale: 0.015,
     color: '#ffffff', roughness: 1.0, metalness: 0.05,
-    clearcoat: 0.35, clearcoatRoughness: 0.25, envMapIntensity: 0.8, side: THREE.DoubleSide,
+    // v11: more sky in the paint, so the underside picks up reflection
+    // instead of reading as flat grey in the sun's shade
+    clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 1.15, side: THREE.DoubleSide,
   });
   for (const side of [1, -1]) {
     const wing = new THREE.Mesh(wingLoft(side), wingMat);
@@ -1437,6 +1470,11 @@ export function createAn225() {
   const fairingGroups = []; // flap-track fairings, which droop with the flaps
   // slats: bare polished metal on the leading edge, like the real wing's
   const slatMat = mat('#c9cdd2', 0.28, 1, { envMapIntensity: 1.2 });
+  // v11: spoilers are light grey metal panels, not black holes. The old
+  // #20242a slabs read as black rectangles glued onto the wing; a thin
+  // darker gap frame underneath makes each panel read as a panel
+  const spoilerMat = mat('#7d838a', 0.45, 0.7, { envMapIntensity: 1.0 });
+  const spoilerGapMat = mat('#3a3e43', 0.6, 0.3);
   for (const side of [1, -1]) {
     const sgn = side;
     const tilt = sgn * 0.045; // anhedral: the strip's far end sits lower
@@ -1472,7 +1510,12 @@ export function createAn225() {
       const g = new THREE.Group();
       g.position.set(hx, wingSurfY(zc, 0.62) + 0.03, AN225_FUSE_Z + sgn * zc);
       g.rotation.x = tilt;
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12 * c, 0.05, 2.2), dark);
+      const gap = new THREE.Mesh(new THREE.BoxGeometry(0.12 * c + 0.1, 0.02, 2.3), spoilerGapMat);
+      gap.name = 'an225-spoiler-gap';
+      gap.position.set(0.06 * c, -0.02, 0);
+      g.add(gap);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(0.12 * c, 0.05, 2.2), spoilerMat);
+      panel.name = 'an225-spoiler';
       panel.position.set(0.06 * c, 0, 0);
       g.add(panel);
       group.add(g);
@@ -1616,14 +1659,28 @@ export function createAn225() {
       heroPylonMat = white.clone();
       heroPylonMat.transparent = true;
       pylon.material = heroPylonMat;
+      // v11: the hero nacelle wears the same Antonov bands as the five
+      // shells, so it reads as one of the six. They sit in group coords,
+      // so the 0.908 scale is baked in (local x × scale, radius × scale);
+      // the hero engine itself is scaled to match by experience.js.
+      const bandX = (lx) => AN225_ENGINE_X + lx * AN225_ENGINE_SCALE;
+      const heroBandB = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.69 * AN225_ENGINE_SCALE, 1.69 * AN225_ENGINE_SCALE, 0.55 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), blue);
+      heroBandB.name = 'an225-hero-band-blue';
+      heroBandB.position.set(bandX(2.3), 0, 0);
+      group.add(heroBandB);
+      const heroBandY = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.7 * AN225_ENGINE_SCALE, 1.7 * AN225_ENGINE_SCALE, 0.14 * AN225_ENGINE_SCALE, 48, 1, true).rotateZ(Math.PI / 2), yellow);
+      heroBandY.name = 'an225-hero-band-yellow';
+      heroBandY.position.set(bandX(2.68), 0, 0);
+      group.add(heroBandY);
       continue; // the hero engine hangs here
     }
-    // v8: the real D-18T is 2.93 m wide with a 2.33 m fan; the shared shell
-    // is 3.37 m, so these five are scaled to 0.9 (nacelle Ø 3.03 m, fan
-    // Ø 2.49 m — within 7% of the real engine). The hero engine is the
-    // lesson's engine, shared with the quadjet, so it keeps its size.
+    // v11: the five shells scale by AN225_ENGINE_SCALE (nacelle Ø 3.06 m,
+    // fan Ø 2.52 m), exactly like the hero engine does while the Mriya is
+    // on screen — all six nacelles identical.
     const shell = buildNacelleShell({ plain: true });
-    shell.scale.setScalar(0.9);
+    shell.scale.setScalar(AN225_ENGINE_SCALE);
     shell.position.set(AN225_ENGINE_X, 0, z);
     const bandB = new THREE.Mesh(new THREE.CylinderGeometry(1.69, 1.69, 0.55, 48, 1, true).rotateZ(Math.PI / 2), blue);
     bandB.position.set(2.3, 0, 0);
@@ -1844,7 +1901,7 @@ export function createAn225() {
   // nose gear doors, open alongside the leg, with a dark frame peeking
   // around each panel so it reads as a separate door
   for (const side of [1, -1]) {
-    const ndf = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.66, 0.04), dark);
+    const ndf = new THREE.Mesh(new THREE.BoxGeometry(1.66, 1.66, 0.04), doorFrame);
     ndf.position.set(-31.5, axleY + 1.3, AN225_FUSE_Z + side * 0.52);
     ndf.rotation.y = side * 0.15;
     gear.add(ndf);
@@ -1894,7 +1951,7 @@ export function createAn225() {
       gear.add(a);
     }
     // main gear door: a long panel hanging alongside the bogie, open, with its dark frame
-    const mdf = new THREE.Mesh(new THREE.BoxGeometry(10.1, 2.26, 0.04), dark);
+    const mdf = new THREE.Mesh(new THREE.BoxGeometry(10.1, 2.26, 0.04), doorFrame);
     mdf.position.set(-2.6, axleY + 1.4, z + side * 0.92);
     gear.add(mdf);
     const md = new THREE.Mesh(new THREE.BoxGeometry(10.0, 2.2, 0.06), white);

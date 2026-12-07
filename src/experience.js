@@ -2,11 +2,11 @@ import * as THREE from 'three';
 
 import { ENGINE_X } from './config.js';
 import { setupEnvironment } from './scene/environment.js';
-import { M, cutPlane } from './scene/materials.js';
+import { M, cutPlane, clipPlanes } from './scene/materials.js';
 import { loadLivery, applyLivery } from './scene/livery.js';
 import { buildEngine } from './scene/engine.js';
 import { createAircraft } from './scene/aircraft.js';
-import { createAn225, AN225_ENGINE_Z } from './scene/an225.js';
+import { createAn225, AN225_ENGINE_Z, AN225_ENGINE_SCALE } from './scene/an225.js';
 import { createGround } from './scene/ground.js';
 import { FUSE_Z, GROUND_Y, MAIN_GEAR, ENGINE_Z } from './scene/airframe.js';
 import { createAirflow } from './scene/airflow.js';
@@ -122,9 +122,12 @@ export async function createExperience(canvas) {
   });
   const airflows = [airflow, ...airflowOthers];
 
-  // the An-225's other five engines breathe on the same clock, too
+  // the An-225's other five engines breathe on the same clock, too.
+  // Their wakes are NEVER clipped: the lesson's cutaway plane (z <= -0.01 in
+  // Aircraft mode) would erase the two near-side engines' streams entirely
+  // and half of the hero's, so they looked dead while the far side ran.
   const airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z) => {
-    const m = createAirflow();
+    const m = createAirflow({ clipped: false });
     m.position.set(ENGINE_X, 0, z);
     m.userData.noPick = true;
     m.layers.set(LAYER.OVERLAY);
@@ -177,6 +180,7 @@ export async function createExperience(canvas) {
 
   let animTime = 0; // advances only while the scene is "playing": spin and glow freeze on pause
   let flowTime = 0; // the airflow's own clock, so the throttle can speed it up without a jump
+  let heroAn225 = false; // whether the hero engine is currently shrunk/unclipped as the Mriya's
   let focus = 8; // metres along the view axis that the lens is focused at
   const fx = { bang: 0, blow: 0, hot: 0, flow: 0, jet: 0, surge: 0, sparks: 0, torch: 0, burner: 0 };
   let shaking = false;
@@ -274,6 +278,18 @@ export async function createExperience(canvas) {
     an225.setExplode(v.explode);
     // one aircraft at a time: the story and the films always fly the quadjet
     const isAn225 = v.aircraftModel === 'an225';
+    // v11: the hero engine IS the An-225's near inboard engine, so while the
+    // Mriya is on screen it shrinks to the same 3.06 m nacelle as the other
+    // five shells (and its wake loses the cutaway plane, like theirs).
+    // Back on the quadjet it is the full-size lesson engine again. The
+    // scale also covers the fan-blur copies (children of the rotor) and the
+    // explode offsets, which stay proportional.
+    if (isAn225 !== heroAn225) {
+      heroAn225 = isAn225;
+      engine.root.scale.setScalar(isAn225 ? AN225_ENGINE_SCALE : 1);
+      airflow.material.clippingPlanes = isAn225 ? null : clipPlanes;
+      airflow.material.needsUpdate = true; // the program has to be rebuilt without the clip
+    }
     aircraft.group.visible = v.aircraft && !isAn225;
     an225.group.visible = v.aircraft && isAn225;
     aircraft.update(v, animTime);

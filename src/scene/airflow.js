@@ -172,7 +172,14 @@ const frag = /* glsl */ `
   }
 `;
 
-export function createAirflow() {
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.clipped=true] — false for streams that must never be
+ *   sliced by the lesson's cutaway plane (the An-225's six wakes: they are
+ *   not part of the cut-open hero engine, so the plane at z <= -0.01 would
+ *   erase the two near-side engines' wakes entirely in Aircraft mode).
+ */
+export function createAirflow({ clipped = true } = {}) {
   const counts = [
     [0, 3600],
     [1, 4600],
@@ -221,7 +228,9 @@ export function createAirflow() {
     blending: THREE.AdditiveBlending,
     side: THREE.DoubleSide, // screen-space quads wind clockwise
     clipping: true,
-    clippingPlanes: clipPlanes,
+    // unclipped streams (the An-225's wakes) simply get no planes: the
+    // clipping shader chunks compile to no-ops when the list is empty
+    ...(clipped ? { clippingPlanes: clipPlanes } : {}),
     uniforms: {
       uTime: { value: 0 },
       uStrength: { value: 0 },

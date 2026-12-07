@@ -5,8 +5,13 @@
 import * as THREE from 'three';
 
 // ── minimal canvas stub: canvasTex only draws on a 2d context, never read back
+// (v11: gradients need a stub with addColorStop, like the v9/v10 scripts)
+const gradientStub = { addColorStop: () => {} };
 const ctxStub = new Proxy({}, {
-  get: () => () => ({}),
+  get: (_t, prop) => {
+    if (prop === 'createLinearGradient' || prop === 'createRadialGradient') return () => gradientStub;
+    return () => ({});
+  },
   set: () => true,
 });
 globalThis.document = {
