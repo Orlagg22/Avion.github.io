@@ -80,8 +80,9 @@ html, body {
   gap: 7px;
   justify-items: start;
   pointer-events: none;
+  max-width: calc(100vw - 20px);
 }
-.bar-row { display: flex; gap: 8px; align-items: center; }
+.bar-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .bar-row > * { pointer-events: auto; }
 .hud-tools { display: flex; gap: 8px; align-items: center; }
 .hud-tools .btn, #btn-more { padding: 8px 12px; font-size: 12.5px; }
@@ -387,6 +388,17 @@ body[data-mode='aircraft'] #aircraft-panel { display: block; }
 #ac-engines .eng-bar i { display: block; height: 100%; width: 0%; background: var(--suck); border-radius: 3px; transition: width 0.25s ease; }
 #ac-engines.rev .eng-bar i { background: var(--blow); }
 #ac-engines output { color: var(--ink); font-weight: 600; }
+/* the An-225's fact sheet and quick comparison, in the Aircraft panel */
+#ac-an225-info .facts { display: grid; gap: 4px; margin: 6px 0 10px; font-size: 12px; }
+#ac-an225-info .facts > div { display: flex; justify-content: space-between; gap: 10px; }
+#ac-an225-info .facts dt { color: var(--ink-dim); }
+#ac-an225-info .facts dd { margin: 0; font-weight: 600; text-align: right; }
+#ac-an225-narrate { margin: 2px 0 8px; }
+.compare-mini { width: 100%; border-collapse: collapse; font-size: 12px; margin: 10px 0 4px; }
+.compare-mini caption { text-align: left; font-weight: 700; font-size: 12px; margin-bottom: 6px; color: var(--ink); }
+.compare-mini th, .compare-mini td { padding: 4px 6px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.compare-mini th:first-child, .compare-mini td:first-child { text-align: left; color: var(--ink-dim); }
+.compare-mini td:last-child { font-weight: 700; }
 /* the three things an engine gives besides thrust, colour-coded like their lines on the aircraft */
 .sys i { display: inline-block; width: 16px; height: 4px; border-radius: 2px; }
 .sys.air i { background: linear-gradient(90deg, #ff9d4d, #6fc3ff); }
@@ -729,8 +741,10 @@ body[data-mode='play'] #play-panel { display: block; }
 /* ───────── Caption ───────── */
 #caption {
   position: fixed;
-  left: 18px;
-  bottom: 124px;
+  left: 50%;
+  bottom: 128px; /* despeja la barra de transporte de una fila (v4) */
+  transform: translateX(-50%);
+  text-align: center;
   z-index: 5;
   max-width: min(980px, calc(100vw - 36px));
   padding: 14px 18px;
@@ -741,7 +755,7 @@ body[data-mode='play'] #play-panel { display: block; }
   background: rgba(34, 28, 48, 0.78);
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
-#caption.hide { opacity: 0; transform: translateY(6px); }
+#caption.hide { opacity: 0; transform: translate(-50%, 6px); }
 body:not([data-mode='tour']) #caption,
 body:not([data-mode='tour']) #transport { display: none; }
 body.no-subs #caption { display: none; }
@@ -808,7 +822,9 @@ body:not([data-mode='tour']) #film-end { display: none; }
   bottom: 14px;
   transform: translateX(-50%);
   z-index: 6;
-  width: min(748px, calc(100vw - 24px));
+  /* ancha para que en escritorio quepa todo en una línea; si no cabe, la fila
+     se parte en dos líneas ordenadas en vez de solaparse o cortarse (v4) */
+  width: min(1020px, calc(100vw - 24px));
   border-radius: 14px;
   padding: 12px 14px 10px;
   background: rgba(40, 32, 46, 0.7);
@@ -816,7 +832,18 @@ body:not([data-mode='tour']) #film-end { display: none; }
 #transport .row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+/* controles principales y controles secundarios: cada grupo se parte por
+   dentro antes que tapar o cortar a su vecino */
+#transport .t-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
 }
 .btn.dark {
   background: rgba(10, 8, 20, 0.55);
@@ -826,7 +853,8 @@ body:not([data-mode='tour']) #film-end { display: none; }
   align-items: center;
   gap: 8px;
 }
-#transport .btn.dark { min-width: 112px; }
+#transport .btn { white-space: nowrap; padding: 8px 11px; flex: 0 0 auto; }
+#transport .btn.dark { min-width: 0; }
 .btn.dark:hover { background: rgba(10, 8, 20, 0.75); }
 .btn.dark:disabled { opacity: 0.4; cursor: default; }
 .btn.dark .ico { font-size: 9px; letter-spacing: -1px; }
@@ -838,11 +866,13 @@ body:not([data-mode='tour']) #film-end { display: none; }
 }
 .btn.outline.active { border-color: #7fb4ff; box-shadow: 0 0 0 1px rgba(127, 180, 255, 0.5) inset; }
 #time-readout {
-  margin-left: auto;
   font-size: 12.5px;
   color: var(--ink-dim);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* el tiempo va siempre en una sola línea (v4) */
+  flex: 0 0 auto;
 }
+#transport .seg { flex: 0 0 auto; }
 .seg {
   display: inline-flex;
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -856,6 +886,7 @@ body:not([data-mode='tour']) #film-end { display: none; }
   font-size: 12.5px;
   color: var(--ink-dim);
   background: rgba(10, 8, 20, 0.3);
+  white-space: nowrap;
 }
 .seg button + button { border-left: 1px solid rgba(255, 255, 255, 0.1); }
 .seg button.on { background: rgba(255, 255, 255, 0.14); color: var(--ink); }
@@ -973,7 +1004,7 @@ body:not([data-mode='tour']) #film-end { display: none; }
 /* ───────── smaller screens ───────── */
 @media (max-width: 1100px) {
   /* no engine-controls box up here at this width, so the cycle pill takes the corner */
-  #phases { left: auto; right: 10px; transform: none; }
+  #phases { left: auto; right: 10px; transform: none; font-size: 12px; padding: 10px 16px; gap: 10px; }
   #right-col { top: 98px; max-height: calc(100vh - 108px); }
   #engine-controls { display: none; }
   #toast { left: auto; right: 10px; top: 58px; transform: none; }
@@ -981,6 +1012,11 @@ body:not([data-mode='tour']) #film-end { display: none; }
   #graph { width: min(460px, calc(100vw - 24px)); }
   body[data-mode='explore'] #graph { left: 270px; transform: none; width: min(460px, calc(100vw - 280px)); min-width: 0; }
   body[data-mode='tour'] #graph { display: none; }
+}
+/* la barra de transporte se parte en dos filas por debajo de ~1020 px: el
+   rótulo sube para no quedar nunca tapado por ella (v4) */
+@media (max-width: 1020px) {
+  #caption { bottom: 180px; }
 }
 @media (max-width: 760px) {
   /* one row: the tabs, and a "more" button that opens the tools as a small menu */
@@ -1006,9 +1042,14 @@ body:not([data-mode='tour']) #film-end { display: none; }
   .hud-tools.open { display: flex; }
   .hud-tools .btn { text-align: left; }
   #phases { gap: 8px; padding: 10px 12px; font-size: 11px; top: 54px; right: auto; left: 50%; transform: translateX(-50%); }
-  #caption { font-size: 13px; bottom: 122px; left: 10px; right: 10px; max-width: none; padding: 10px 12px; }
-  #btn-follow, #btn-subtitles, #speed { display: none; }
+  #caption { font-size: 13px; bottom: 206px; max-width: calc(100vw - 20px); padding: 10px 12px; }
+  /* la velocidad siempre visible y completa: ya no se oculta en móvil (v4);
+     solo se esconden Seguir cámara y Subtítulos, que son secundarios */
+  #btn-follow, #btn-subtitles { display: none; }
   #transport .btn.dark { min-width: 0; }
+  /* botones compactos para que en 360 px la barra quepa en 3 filas como mucho */
+  #transport .btn { padding: 6px 9px; font-size: 12px; }
+  #transport .seg button { padding: 6px 8px; font-size: 12px; }
   /* compact labels: names only */
   .label { padding: 4px 7px; font-size: 9px; }
   .label b { font-size: 9px; letter-spacing: 0.08em; }

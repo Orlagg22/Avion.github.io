@@ -12,7 +12,7 @@ const throttleName = (v) => (v < 8 ? 'Ralentí' : v < 45 ? 'Bajo' : v < 86 ? 'Cr
  * The Explore panel: throttle and gauges, view sliders, engine type, reverser, ride buttons.
  * It edits `state` in place and calls `onChange` so the page can react.
  */
-export function createExplorePanel({ state, onChange, onRide }) {
+export function createExplorePanel({ state, onChange, onRide, getAircraft, onAircraft }) {
   const throttle = $('ex-throttle');
   const throttleOut = $('ex-throttle-out');
   const cut = $('ex-cut');
@@ -20,6 +20,7 @@ export function createExplorePanel({ state, onChange, onRide }) {
   const xray = $('ex-xray');
   const reverse = $('ex-reverse');
   const typeBtns = [...document.querySelectorAll('#ex-type button')];
+  const aircraftBtns = [...document.querySelectorAll('#ex-aircraft button')];
   const rideCore = $('ride-core');
   const rideBypass = $('ride-bypass');
   const burner = $('ex-burner');
@@ -60,7 +61,15 @@ export function createExplorePanel({ state, onChange, onRide }) {
     const air = airAt(state.altitude);
     altOut.textContent = state.altitude < 0.05 ? 'En la pista' : `${state.altitude.toFixed(state.altitude % 1 ? 1 : 0)} km`;
     airOut.textContent = `Afuera: ${air.t < -0.5 ? '−' : ''}${Math.abs(Math.round(air.t))} °C, ${air.p > 0.995 ? 'presión a nivel del mar' : `${Math.round(air.p * 100)} % de la presión a nivel del mar`}.`;
+    if (getAircraft) aircraftBtns.forEach((b) => b.classList.toggle('on', b.dataset.ac === getAircraft()));
   }
+
+  aircraftBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      if (getAircraft?.() === b.dataset.ac) return;
+      onAircraft?.(b.dataset.ac);
+    })
+  );
 
   throttle.addEventListener('input', () => {
     state.throttle = throttle.value / 100;

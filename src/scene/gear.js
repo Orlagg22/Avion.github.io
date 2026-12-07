@@ -60,8 +60,8 @@ const box = (w, h, d, x, y, z) => {
   return g;
 };
 
-/** One axle with its wheels: a group that turns about z. */
-function axle(mat, zs, scale = 1) {
+/** One axle with its wheels: a group that turns about z. Reused by the An-225's gear. */
+export function axle(mat, zs, scale = 1) {
   const g = new THREE.Group();
   const w = wheelGeometry(scale);
   const tyres = mergeGeometries(zs.map((z) => w.tyre.clone().translate(0, 0, z)));

@@ -6,7 +6,9 @@ Voz: **femenina, en español (es-MX), voz Aria (`avocado_v2:MAI_01`)**.
 
 Los audios están en `public/narration/` y se generan con `python3 generate-narration.py` a partir de `narration-scripts.json` (mismo TTS, misma voz).
 
-**Total: 31 audios, 604 segundos (10.1 minutos).**
+**Total: 32 audios, 634 segundos (10.6 minutos).**
+
+**Sincronía voz–imagen en las películas (v4):** los audios de película no duran exactamente lo mismo que la película (El motor: 28.64 s de voz / 30 s de imagen; El avión: 30.24 s / 32 s), así que el ritmo de la voz se ajusta solo: `ritmo = velocidad de la película × (duración del audio / duración de la película)` — 0.955× a 1× en El motor y 0.945× en El avión — con `preservesPitch` para que la voz no se distorsione. Además, en cada fotograma se comprueba la deriva y, si la voz se desvía más de 0.15 s de donde debería ir, se recoloca. Pausa, reanudación, salto y cambio de velocidad van en paralelo a la imagen. Para comprobarlo en el navegador: `window.__noryx.filmSync()` en la consola mientras suena una película (la deriva debe rondar 0 s).
 
 | Guion | Audio | Duración | Dónde suena |
 |---|---|---|---|
@@ -41,6 +43,7 @@ Los audios están en `public/narration/` y se generan con `python3 generate-narr
 | Parte — Tobera de escape | `public/narration/part-nozzle.mp3` | 22.3 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Parte — Eje de baja presión | `public/narration/part-lp-shaft.mp3` | 18.8 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
 | Parte — Eje de alta presión | `public/narration/part-hp-shaft.mp3` | 25.2 s | Botón 🔊 Escuchar de la tarjeta de la pieza (al hacer clic en la pieza) |
+| Antonov An-225 — el avión más grande del mundo | `public/narration/an225.mp3` | 29.6 s | Botón 🔊 Escuchar de la ficha del An-225 (modo Avión) |
 
 ## Transcripción en español (lo que dice cada audio)
 
@@ -229,3 +232,7 @@ Texto original en inglés (en pantalla / en el código): LP shaft — links the 
 > Eje de alta presión. Une la turbina de alta presión con el compresor de alta presión. El eje exterior corto y hueco. Une la turbina de alta presión con el compresor de alta presión y gira unas cuatro veces más rápido que el eje interior que pasa por dentro. Los dos giran de forma independiente, cada uno a su mejor velocidad. Hecho de acero y aleación de níquel.
 
 Texto original en inglés (en pantalla / en el código): HP shaft — links the HP turbine to the HP compressor. The short, hollow outer shaft… Made of steel and nickel alloy.
+
+### Antonov An-225 — el avión más grande del mundo — `an225.mp3` (29.6 s)
+
+> Antonov An-225 Mriya: el avión más grande del mundo. Ucraniano, con seis motores, ochenta y cuatro metros de largo y casi noventa de envergadura. Su bodega de cuarenta y tres metros tragaba locomotoras y generadores, y llevó un transbordador espacial sobre el lomo. Solo se construyó uno, en mil novecientos ochenta y ocho, y fue destruido en dos mil veintidós en su base de Hostomel. Un gigante único, que ya no vuela.

@@ -207,10 +207,26 @@
         <button id="ride-bypass" class="btn dark">Alrededor del núcleo</button>
       </div>
     </section>
+    <section>
+      <h3>Avión</h3>
+      <div class="seg full" id="ex-aircraft">
+        <button data-ac="quad" class="on">Cuatrimotor</button>
+        <button data-ac="an225">Antonov An-225</button>
+      </div>
+      <p class="fine">El avión que se ve detrás del motor. También con la tecla A.</p>
+    </section>
     <p class="fine">Haz clic en cualquier pieza del motor para ver los detalles.</p>
   </aside>
 
   <aside id="aircraft-panel" class="glass">
+    <section>
+      <h3>Avión</h3>
+      <div class="seg full" id="ac-aircraft">
+        <button data-ac="quad" class="on">Cuatrimotor</button>
+        <button data-ac="an225">Antonov An-225</button>
+      </div>
+      <p class="fine">Cambia de avión con la tecla A o con el botón «Restablecer vista» para reencuadrar.</p>
+    </section>
     <section>
       <h3>Mirar</h3>
       <div class="seg grid2" id="ac-view">
@@ -222,22 +238,48 @@
       </div>
     </section>
     <section data-for="overview">
-      <h3>Lo que alimentan los motores</h3>
-      <label class="check sys air"><input id="ac-air" type="checkbox" checked /> <i></i>Aire de cabina</label>
-      <label class="check sys hyd"><input id="ac-hyd" type="checkbox" checked /> <i></i>Hidráulica</label>
-      <label class="check sys elec"><input id="ac-elec" type="checkbox" checked /> <i></i>Electricidad</label>
-      <div class="chips" data-cards="cabinAir,hydraulic,electric"></div>
-      <p class="fine">Las rutas son un esquema, no los recorridos reales de las tuberías.</p>
+      <div id="ac-quad-systems">
+        <h3>Lo que alimentan los motores</h3>
+        <label class="check sys air"><input id="ac-air" type="checkbox" checked /> <i></i>Aire de cabina</label>
+        <label class="check sys hyd"><input id="ac-hyd" type="checkbox" checked /> <i></i>Hidráulica</label>
+        <label class="check sys elec"><input id="ac-elec" type="checkbox" checked /> <i></i>Electricidad</label>
+        <div class="chips" data-cards="cabinAir,hydraulic,electric"></div>
+        <p class="fine">Las rutas son un esquema, no los recorridos reales de las tuberías.</p>
+      </div>
+      <div id="ac-an225-info" hidden>
+        <h3>Antonov An-225 Mriya</h3>
+        <p class="fine">El avión más grande del mundo. Ucraniano, diseñado en Kyiv por Antónov para llevar el transbordador espacial Buran sobre el lomo. Solo se construyó uno, en 1988, y fue destruido en 2022 en su base de Hostomel, en Ucrania.</p>
+        <div id="ac-an225-narrate"></div>
+        <dl class="facts">
+          <div><dt>Motores</dt><dd>6 × Ivchenko Progress D-18T</dd></div>
+          <div><dt>Largo</dt><dd>84 m</dd></div>
+          <div><dt>Envergadura</dt><dd>88.4 m</dd></div>
+          <div><dt>Alto</dt><dd>18.1 m</dd></div>
+          <div><dt>Peso máximo</dt><dd>640 toneladas</dd></div>
+          <div><dt>Bodega</dt><dd>43 m · 1300 m³ · 250 t de carga</dd></div>
+          <div><dt>Ruedas</dt><dd>32</dd></div>
+        </dl>
+        <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
+        <table class="compare-mini">
+          <caption>Cuatrimotor vs. An-225</caption>
+          <thead><tr><th></th><th>Cuatrimotor</th><th>An-225</th></tr></thead>
+          <tbody>
+            <tr><td>Motores</td><td>4</td><td>6</td></tr>
+            <tr><td>Envergadura</td><td>≈ 63 m</td><td>88.4 m</td></tr>
+            <tr><td>Largo</td><td>≈ 58 m</td><td>84 m</td></tr>
+            <tr><td>Peso máximo</td><td>≈ 400 t</td><td>640 t</td></tr>
+            <tr><td>Ruedas</td><td>10</td><td>32</td></tr>
+          </tbody>
+        </table>
+        <p class="fine">Las cifras del cuatrimotor son las del avión de la lección, redondeadas.</p>
+      </div>
     </section>
     <section id="ac-engines">
-      <h3>Las 4 turbinas <output id="ac-eng-n1"></output></h3>
-      <div class="eng-row"><span>Motor 1</span><div class="eng-bar"><i></i></div></div>
-      <div class="eng-row"><span>Motor 2</span><div class="eng-bar"><i></i></div></div>
-      <div class="eng-row"><span>Motor 3</span><div class="eng-bar"><i></i></div></div>
-      <div class="eng-row"><span>Motor 4</span><div class="eng-bar"><i></i></div></div>
-      <p class="fine">Las cuatro giran juntas: el mismo acelerador mueve los cuatro ventiladores y el mismo flujo de aire.</p>
+      <h3 id="ac-engines-title">Las 4 turbinas <output id="ac-eng-n1"></output></h3>
+      <div id="ac-eng-rows"></div>
+      <p class="fine">Todas giran juntas: el mismo acelerador mueve los ventiladores y el mismo flujo de aire.</p>
     </section>
-    <section data-for="wing" hidden>
+    <section data-for="wing" data-aircraft="quad" hidden>
       <h3>Prepáralo para aterrizar</h3>
       <label class="check"><input id="ac-gear" type="checkbox" /> Tren de aterrizaje abajo</label>
       <label>Slats y flaps <output id="ac-flaps-out">Arriba</output>
@@ -249,13 +291,25 @@
       <button id="ac-land" class="btn dark wide"><span class="ico">▶</span> Ver el aterrizaje</button>
       <div class="chips" data-cards="gear,flaps,spoilers,reverser"></div>
     </section>
-    <section data-for="cabin" hidden>
+    <section data-for="wing" data-aircraft="an225" hidden>
+      <h3>Ala alta y tren de aterrizaje</h3>
+      <p class="fine">El ala va montada sobre el fuselaje, y bajo ella cuelgan los seis motores. El tren no se repliega en esta vista: 32 ruedas en tándem reparten las 640 toneladas sobre la pista.</p>
+      <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
+      <div class="chips" data-cards="an225cargo"></div>
+    </section>
+    <section data-for="cabin" data-aircraft="quad" hidden>
       <h3>Dentro del fuselaje</h3>
       <label>Abrir la piel
         <input id="ac-cut" type="range" min="0" max="100" step="1" value="100" />
       </label>
       <label class="check sys air"><input id="ac-flow" type="checkbox" checked /> <i></i>Mostrar el aire</label>
       <div class="chips" data-cards="cabinAir,fuselage"></div>
+    </section>
+    <section data-for="cabin" data-aircraft="an225" hidden>
+      <h3>Bodega de carga</h3>
+      <p class="fine">La nariz entera se levanta hacia arriba y la carga entra por delante, por una rampa. Dentro caben 43 metros de bodega: locomotoras, generadores y turbinas enteras.</p>
+      <button class="btn dark wide ac-door-btn">Abrir la puerta de carga</button>
+      <div class="chips" data-cards="an225cargo"></div>
     </section>
     <section data-for="cockpit" hidden>
       <h3>La vista del piloto del motor</h3>
@@ -409,20 +463,24 @@
 
   <footer id="transport" class="glass">
     <div class="row">
-      <button id="btn-play" class="btn dark"><span class="ico">❚❚</span><span class="txt">Pausa</span></button>
-      <div id="film-pick" class="seg" role="group" aria-label="Película">
-        <button data-film="engine" class="on">El motor</button>
-        <button data-film="aircraft">El avión</button>
+      <div class="t-group">
+        <button id="btn-play" class="btn dark"><span class="ico">❚❚</span><span class="txt">Pausa</span></button>
+        <div id="film-pick" class="seg" role="group" aria-label="Película">
+          <button data-film="engine" class="on">El motor</button>
+          <button data-film="aircraft">El avión</button>
+        </div>
+        <span id="time-readout">0.0 / 30 s</span>
+        <button id="btn-stop" class="btn dark square" aria-label="Detener"><i></i></button>
       </div>
-      <span id="time-readout">0.0 / 30 s</span>
-      <button id="btn-stop" class="btn dark square" aria-label="Detener"><i></i></button>
-      <button id="btn-follow" class="btn outline active">Seguir cámara</button>
-      <button id="btn-narrate-film" class="btn dark" title="Escuchar la narración de esta película">🔊 Narrar película</button>
-      <button id="btn-subtitles" class="btn outline active" aria-pressed="true" title="Mostrar u ocultar los subtítulos de la película">CC Subtítulos</button>
-      <div id="speed" class="seg">
-        <button data-speed="0.5">0.5×</button>
-        <button data-speed="1" class="on">1×</button>
-        <button data-speed="1.5">1.5×</button>
+      <div class="t-group">
+        <button id="btn-follow" class="btn outline active">Seguir cámara</button>
+        <button id="btn-narrate-film" class="btn dark" title="Escuchar la narración de esta película">🔊 Narrar película</button>
+        <button id="btn-subtitles" class="btn outline active" aria-pressed="true" title="Mostrar u ocultar los subtítulos de la película">CC Subtítulos</button>
+        <div id="speed" class="seg">
+          <button data-speed="0.5">0.5×</button>
+          <button data-speed="1" class="on">1×</button>
+          <button data-speed="1.5">1.5×</button>
+        </div>
       </div>
     </div>
     <div id="scrub">
@@ -441,6 +499,7 @@
       <p class="lede">Aspirar, comprimir, explotar, expulsar. Desliza para desarmarlo.</p>
       <div class="hero-actions">
         <button class="btn ghost" data-go="tour"><span class="ico">▶</span> O míralo como una película de 30 segundos</button>
+        <button class="btn ghost" data-go="aircraft" data-aircraft="an225"><span class="ico">✈</span> O conoce al An-225, el avión más grande del mundo</button>
       </div>
       <div class="scroll-cue" aria-hidden="true"><span></span>Desliza</div>
     </header>

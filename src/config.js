@@ -136,6 +136,31 @@ export const LABELS = [
     id: 'a-rev', set: 'aircraft', part: 'aircraft', at: [ENGINE_X + 3.6, 1.72, 0.2], off: [-150, -90], title: 'Inversor de empuje',
     sub: () => 'Aire del ventilador lanzado hacia adelante', show: [25.0, 27.4], when: (s) => (s.reverse ?? 0) > 0.5 && on(s, 'wing'),
   },
+
+  // ── the Antonov An-225: its own label family (`set: 'an225'`), shown in
+  // Aircraft mode while the Mriya is the active aircraft. `part: 'an225'`
+  // anchors in An-225 coordinates (fuselage axis y = 4.0, z = -13.5).
+  // In Aircraft mode labelT is null, so `show` is ignored and `when` gates on the view.
+  {
+    id: 'm-eng', set: 'an225', part: 'an225', at: [-3.2, 0.2, 8.5], off: [-160, -80], title: 'Seis motores D-18T',
+    sub: () => 'Tres bajo cada ala · 23 toneladas de empuje cada uno', when: (s) => on(s, 'overview', 'engines'),
+  },
+  {
+    id: 'm-wing', set: 'an225', part: 'an225', at: [2, 7.4, 12], off: [150, -70], title: 'Ala alta',
+    sub: () => 'Montada sobre el fuselaje · 88.4 m de envergadura', when: (s) => on(s, 'overview', 'wing'),
+  },
+  {
+    id: 'm-tail', set: 'an225', part: 'an225', at: [38, 12.5, -3.5], off: [140, -60], title: 'Doble deriva',
+    sub: () => 'Dos estabilizadores verticales, uno en cada punta de la cola', when: (s) => on(s, 'overview'),
+  },
+  {
+    id: 'm-door', set: 'an225', part: 'an225', at: [-40, 6.5, -11], off: [-170, -60], title: 'Puerta de carga delantera',
+    sub: () => 'Toda la nariz se levanta para cargar por delante', when: (s) => on(s, 'overview', 'cabin'),
+  },
+  {
+    id: 'm-gear', set: 'an225', part: 'an225', at: [7, -1.9, -9.3], off: [-150, 70], title: '32 ruedas',
+    sub: () => 'Dos bogies en tándem a cada lado reparten 640 toneladas', when: (s) => on(s, 'overview', 'wing'),
+  },
 ];
 // true while the film plays, or while the Aircraft mode is on one of these views
 function on(s, ...views) {

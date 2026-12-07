@@ -15,7 +15,7 @@ const smooth = (x) => x * x * (3 - 2 * x);
  *   v.safe      { left, right, top, bottom } px kept clear for panels
  *   plus whatever the labels' own `sub` / `when` functions read (hpcT, jet, reverse, …)
  */
-export function createLabels(engine, aircraft) {
+export function createLabels(engine, aircraft, an225) {
   const host = document.getElementById('labels');
   const svg = document.getElementById('leaders');
   const items = LABELS.map((def) => {
@@ -29,7 +29,10 @@ export function createLabels(engine, aircraft) {
     dot.setAttribute('r', '2.6');
     svg.append(line, dot);
 
-    const anchor = def.part === 'aircraft' ? aircraft.anchor(def.at) : engine.anchor(def.part, def.at);
+    const anchor =
+      def.part === 'an225' ? an225.anchor(def.at)
+      : def.part === 'aircraft' ? aircraft.anchor(def.at)
+      : engine.anchor(def.part, def.at);
     return { def, el, line, dot, anchor, set: def.set ?? 'engine', html: '', w: 0, h: 0, init: false, alpha: 0, shown: null };
   });
 

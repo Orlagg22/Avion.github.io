@@ -6,6 +6,7 @@ import { M, cutPlane } from './scene/materials.js';
 import { loadLivery, applyLivery } from './scene/livery.js';
 import { buildEngine } from './scene/engine.js';
 import { createAircraft } from './scene/aircraft.js';
+import { createAn225, AN225_ENGINE_Z } from './scene/an225.js';
 import { createGround } from './scene/ground.js';
 import { FUSE_Z, GROUND_Y, MAIN_GEAR, ENGINE_Z } from './scene/airframe.js';
 import { createAirflow } from './scene/airflow.js';
@@ -37,6 +38,8 @@ const BRAKE_KEY = 1.1; // glowing brake hubs
 const SHADOW = {
   engine: { centre: new THREE.Vector3(ENGINE_X + 3.4, 0.5, -1.4), extent: 11, dist: 40, far: 90, bias: -0.0002, normalBias: 0.03 },
   wide: { centre: new THREE.Vector3(3, 1, FUSE_Z + 3), extent: 46, dist: 150, far: 340, bias: -0.00008, normalBias: 0.09 },
+  // the An-225 is 84 m long with an 88 m span: the wide frame has to cover it all
+  wideAn225: { centre: new THREE.Vector3(0, 1, FUSE_Z), extent: 62, dist: 170, far: 380, bias: -0.00008, normalBias: 0.09 },
 };
 const FAR = { sky: 900, ground: 5200 }; // camera far plane: the runway needs kilometres
 
@@ -92,6 +95,12 @@ export async function createExperience(canvas) {
   const aircraft = createAircraft();
   rig.add(aircraft.group);
 
+  // the second aircraft: the Antonov An-225. Its near inboard engine IS the hero
+  // engine (same station), so it only builds the other five nacelles.
+  const an225 = createAn225();
+  an225.group.visible = false;
+  rig.add(an225.group);
+
   const airflow = createAirflow();
   airflow.position.set(ENGINE_X, 0, 0);
   airflow.userData.noPick = true;
@@ -110,6 +119,16 @@ export async function createExperience(canvas) {
   });
   const airflows = [airflow, ...airflowOthers];
 
+  // the An-225's other five engines breathe on the same clock, too
+  const airflowsAn225 = AN225_ENGINE_Z.slice(1).map((z) => {
+    const m = createAirflow();
+    m.position.set(ENGINE_X, 0, z);
+    m.userData.noPick = true;
+    m.layers.set(LAYER.OVERLAY);
+    rig.add(m);
+    return m;
+  });
+
   const ground = createGround(env);
   scene.add(ground.group);
 
@@ -119,7 +138,7 @@ export async function createExperience(canvas) {
   engine.root.add(figure.group);
   const tracer = createTracer();
   engine.root.add(tracer.group);
-  const labels = createLabels(engine, aircraft);
+  const labels = createLabels(engine, aircraft, an225);
 
   const post = createPost(renderer, scene, camera);
   post.bindHaze(effects.haze.material);
@@ -143,6 +162,7 @@ export async function createExperience(canvas) {
     tracer.setGain(1.3 * unlit);
     airflow.material.uniforms.uGain.value = Math.min(2.5, 0.92 * unlit);
     for (const m of airflowOthers) m.material.uniforms.uGain.value = airflow.material.uniforms.uGain.value;
+    for (const m of airflowsAn225) m.material.uniforms.uGain.value = airflow.material.uniforms.uGain.value;
     ground.setGain(LIGHT_KEY * unlit, unlit);
     aircraft.systems.setGain(0.9 * unlit);
     brakeGain = BRAKE_KEY * unlit;
@@ -180,6 +200,10 @@ export async function createExperience(canvas) {
     renderer.getDrawingBufferSize(size);
     post.setSize(size.x, size.y);
     for (const m of airflows) {
+      m.material.uniforms.uRes.value.copy(size);
+      m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
+    }
+    for (const m of airflowsAn225) {
       m.material.uniforms.uRes.value.copy(size);
       m.material.uniforms.uWidth.value = 1.7 * renderer.getPixelRatio();
     }
@@ -225,8 +249,13 @@ export async function createExperience(canvas) {
     cutPlane.constant = v.cutConst;
     engine.update(adt, v, 1 - Math.exp(-dt * 12));
     aircraft.setExplode(v.explode);
-    aircraft.group.visible = v.aircraft;
+    an225.setExplode(v.explode);
+    // one aircraft at a time: the story and the films always fly the quadjet
+    const isAn225 = v.aircraftModel === 'an225';
+    aircraft.group.visible = v.aircraft && !isAn225;
+    an225.group.visible = v.aircraft && isAn225;
     aircraft.update(v, animTime);
+    an225.update(v, dt);
     aircraft.gear.setBrakeGlow(brakeGain * (v.brakes ?? 0));
     setPitch(v.pitch ?? 0);
     ground.update(v.ground);
@@ -234,9 +263,10 @@ export async function createExperience(canvas) {
     post.setVeil(v.veil ?? 0, veilColor.copy(env.uniforms.uUp.value).multiplyScalar(1.7));
 
     // the aircraft views light and shadow the whole machine; the engine lessons only their corner of it
-    if (!!v.wide !== shadowWide) {
-      shadowWide = !!v.wide;
-      env.setShadow(shadowWide ? SHADOW.wide : SHADOW.engine);
+    const wantShadow = !v.wide ? SHADOW.engine : isAn225 ? SHADOW.wideAn225 : SHADOW.wide;
+    if (wantShadow !== shadowWide) {
+      shadowWide = wantShadow;
+      env.setShadow(wantShadow);
     }
     const far = v.ground ? FAR.ground : FAR.sky;
     if (camera.far !== far) {
@@ -245,6 +275,7 @@ export async function createExperience(canvas) {
     }
     const omega = v.spin * 1.35 * v.lpRate; // LP spool rad/s, as in engine.update
     aircraft.spin(adt * omega);
+    an225.spin(adt * omega);
     fanBlur.update(v.playing ? omega : 0);
 
     // every engine breathes on the same clock: the hero's stream plus one per nacelle.
@@ -259,6 +290,18 @@ export async function createExperience(canvas) {
       u.uAmbient.value = v.ambient * AMBIENT_SCALE;
       u.uBypass.value = 1 - v.jet;
       u.uReverse.value = i === 0 ? v.reverse : (v.reverseAll ?? v.reverse);
+      u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
+    }
+    // the An-225's five shells: same clock, same throttle, same reversers
+    for (const m of airflowsAn225) {
+      m.visible = an225.group.visible;
+      const u = m.material.uniforms;
+      u.uTime.value = flowTime;
+      u.uStrength.value = v.flow;
+      u.uDensity.value = v.flowDensity;
+      u.uAmbient.value = v.ambient * AMBIENT_SCALE;
+      u.uBypass.value = 1 - v.jet;
+      u.uReverse.value = v.reverseAll ?? v.reverse;
       u.uPhase.value.set(v.phase.suck, v.phase.squeeze, v.phase.bang, v.phase.blow);
     }
 
@@ -308,7 +351,7 @@ export async function createExperience(canvas) {
   }
 
   return {
-    renderer, scene, camera, rig, engine, aircraft, ground, airflow, airflows, figure, tracer, labels, env, post,
+    renderer, scene, camera, rig, engine, aircraft, an225, airflowsAn225, ground, airflow, airflows, figure, tracer, labels, env, post,
     resize,
     apply,
     setFov,
@@ -397,6 +440,8 @@ export function blankView() {
     burner: 0, // afterburner 0 → 1
     figure: 0,
     aircraft: true,
+    aircraftModel: 'quad', // 'quad' | 'an225': which aircraft is on screen (films always use 'quad')
+    door: 0, // the An-225's nose visor, 0 shut → 1 open
     // the rest of the aircraft (all zero in the engine lessons)
     wide: false, // draw the far wing and engines too, and shadow the whole machine
     gear: 0, // 0 up → 1 down and locked

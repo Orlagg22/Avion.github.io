@@ -113,6 +113,19 @@ export const AIRCRAFT_PARTS = [
     ],
     poweredBy: 'Electricidad de los generadores de los motores.',
   },
+  {
+    id: 'an225cargo',
+    name: 'Bodega de carga del An-225',
+    what:
+      'La bodega del avión más grande del mundo: 43 metros de largo, 6.4 de ancho y 4.4 de alto, con 1300 metros cúbicos. Entraban locomotoras, generadores gigantes y turbinas enteras. Se cargaba por delante: toda la nariz, el visor, se levantaba hacia arriba y la carga entraba por una rampa. Podía llevar 250 toneladas dentro, y hasta 200 más sobre el lomo, como el transbordador espacial Buran.',
+    stats: [
+      ['Bodega', '43 m × 6.4 m × 4.4 m'],
+      ['Volumen', '1300 m³'],
+      ['Carga útil dentro', '250 toneladas'],
+      ['Carga sobre el lomo', 'hasta 200 toneladas'],
+    ],
+    poweredBy: 'Seis motores D-18T: sin ellos no hay 640 toneladas en el aire.',
+  },
 ];
 
 export const AIRCRAFT_PART_BY_ID = Object.fromEntries(AIRCRAFT_PARTS.map((p) => [p.id, p]));
@@ -127,10 +140,29 @@ export const AIRCRAFT_VIEWS = {
   engines: { pos: [-20, 4, 8], target: [-0.5, 0.5, -13.5], fov: 48 },
 };
 
+// The same five views, reframed for the An-225: 84 m long, 88.4 m of span, 18.1 m tall.
+// `cabin` looks at the nose visor and the cargo hold instead of the passenger cabin.
+export const AN225_VIEWS = {
+  overview: { pos: [-78, 17, 52], target: [0, 3, -13], fov: 38 },
+  wing: { pos: [-26, 4, 42], target: [3, 2, -10], fov: 40 },
+  cabin: { pos: [-58, 9, 14], target: [-38, 4, -12], fov: 38 },
+  cockpit: { pos: [-52, 9, 2], target: [-40, 6, -12], fov: 40 },
+  // all six engines in one frame, from the front and the near side
+  engines: { pos: [-26, 5, 14], target: [-2, 1, -13], fov: 50 },
+};
+
 // Markers on the whole-aircraft view. `at` is in aircraft coordinates.
 export const HOTSPOTS = [
   { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
   { id: 'wing', label: 'Ala y ruedas', at: [9.5, 3.7, 6.5], view: 'wing' },
   { id: 'cabin', label: 'Cabina', at: [-13.5, 7.0, -12.4], view: 'cabin' },
   { id: 'cockpit', label: 'Cabina de vuelo', at: [-24.4, 5.7, -12.6], view: 'cockpit' },
+];
+
+// The same markers, on the An-225 (`at` in An-225 coordinates).
+export const AN225_HOTSPOTS = [
+  { id: 'engine', label: 'Motor', at: [-2.6, 0.2, 1.7], go: 'explore' },
+  { id: 'wing', label: 'Ala alta y tren', at: [2, 7.4, 12], view: 'wing' },
+  { id: 'cabin', label: 'Bodega de carga', at: [-38, 6.5, -11], view: 'cabin' },
+  { id: 'cockpit', label: 'Cabina de vuelo', at: [-40, 6.8, -12], view: 'cockpit' },
 ];

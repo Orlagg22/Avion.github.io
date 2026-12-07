@@ -8,7 +8,7 @@ import { createExperience, createGovernor, blankView } from './experience.js';
 import { stateAt, portraitFit, stepBack } from './timeline.js';
 import { FILMS } from './films.js';
 import { restAirframe } from './aircraftFilm.js';
-import { AIRCRAFT_PARTS, AIRCRAFT_PART_BY_ID, AIRCRAFT_VIEWS } from './data/aircraft.js';
+import { AIRCRAFT_PARTS, AIRCRAFT_PART_BY_ID, AIRCRAFT_VIEWS, AN225_VIEWS } from './data/aircraft.js';
 import { createPlane } from './ui/plane.js';
 import { createCockpit } from './ui/cockpit.js';
 import { createLog } from './ui/log.js';
@@ -65,11 +65,24 @@ const settings = {
 const explore = { throttle: CRUISE, cut: 0.5, explode: 0, xray: false, jet: false, reverse: false, burner: false, altitude: 11 };
 // the Aircraft mode's levers
 const plane = {
-  view: 'overview', // 'overview' | 'wing' | 'cabin' | 'cockpit'
+  view: 'overview', // 'overview' | 'wing' | 'cabin' | 'cockpit' | 'engines'
+  aircraft: 'quad', // 'quad' | 'an225': which aircraft is on screen
+  door: false, // the An-225's nose visor, open or shut
   air: true, hyd: true, elec: true, // which system lines are drawn
   gear: false, flaps: 0, ground: false, spoilers: false, reverse: false,
   cut: 1, flow: true, // the cabin: how far the skin is opened, and whether the air is shown
 };
+/** The camera homes for the aircraft on screen (the An-225 is far bigger). */
+const currentAircraftViews = () => (plane.aircraft === 'an225' ? AN225_VIEWS : AIRCRAFT_VIEWS);
+/** Switch aircraft everywhere: both panels, the scene and the address. */
+function setAircraft(id) {
+  if (id !== 'quad' && id !== 'an225') return;
+  plane.aircraft = id;
+  planePanel.sync();
+  panel.sync();
+  if (mode === 'aircraft') flyTo(currentAircraftViews()[plane.view], { dur: 1.4 });
+  syncAddress();
+}
 
 // which part glows for which word of the cycle
 const GLOW_PHASE = { fan: 'suck', lpCompressor: 'suck', hpCompressor: 'squeeze', combustor: 'bang', hpTurbine: 'blow', lpTurbine: 'blow' };
@@ -190,6 +203,10 @@ function syncNarrationUI(state) {
   }
 }
 const narration = createNarration({ onChange: syncNarrationUI });
+narration.setFilmDuration(film.duration); // la película inicial es El motor (30 s)
+
+// última deriva medida entre voz e imagen (s); para depurar: __noryx.filmSync()
+let lastFilmDrift = null;
 
 // ───────────── la película y su narración van juntas (v3) ─────────────
 // Reproducir arranca la voz de la película; Pausa la congela en el mismo punto;
@@ -388,6 +405,8 @@ function startRide(path) {
 const panel = createExplorePanel({
   state: explore,
   onRide: startRide,
+  getAircraft: () => plane.aircraft,
+  onAircraft: (id) => setAircraft(id),
   onChange(what) {
     if (what === 'type') {
       if (ride.state.active) ride.stop();
@@ -450,7 +469,10 @@ const play = createPlay({
 const planePanel = createPlane({
   state: plane,
   aircraft: xp.aircraft,
+  an225: xp.an225,
   camera,
+  narration,
+  onAircraftChange: (id) => setAircraft(id),
   onChange(what) {
     if (what === 'gear' && plane.gear) log.mark('gear');
     if (what === 'flaps' && plane.flaps > 0.95) log.mark('flaps');
@@ -458,7 +480,7 @@ const planePanel = createPlane({
     if (what !== 'view') return;
     if (plane.view === 'cabin') log.mark('cabin');
     clearSelection();
-    flyTo(AIRCRAFT_VIEWS[plane.view], { dur: 1.4 });
+    flyTo(currentAircraftViews()[plane.view], { dur: 1.4 });
     syncCockpit();
   },
   onCard: openCard,
@@ -529,6 +551,8 @@ function syncAddress() {
   else q.set('mode', mode);
   if (mode === 'tour' && film.id !== 'engine') q.set('film', film.id);
   else q.delete('film');
+  if ((mode === 'aircraft' || mode === 'explore') && plane.aircraft === 'an225') q.set('aircraft', 'an225');
+  else q.delete('aircraft');
   const s = q.toString();
   history.replaceState(null, '', s ? `?${s}` : location.pathname);
 }
@@ -580,7 +604,7 @@ function setMode(next) {
       flyTo(VIEWS.explore, { dur: from === 'story' ? 1.5 : 1.0 });
     } else if (next === 'aircraft') {
       planePanel.sync();
-      flyTo(AIRCRAFT_VIEWS[plane.view], { dur: 1.6 });
+      flyTo(currentAircraftViews()[plane.view], { dur: 1.6 });
     } else {
       play.enter();
       flyTo(VIEWS.quiz);
@@ -605,6 +629,7 @@ function setFilm(id) {
   narration.stop();
   film = FILMS[id];
   transport.setFilm(film);
+  narration.setFilmDuration(film.duration); // la voz se re-ritma para esta película
   filmBtns.forEach((b) => b.classList.toggle('on', b.dataset.film === id));
   playback.t = 0;
   blend.active = false;
@@ -641,7 +666,7 @@ const engineControls = createEngineControls({
     clearSelection();
     if (mode === 'tour') transport.setFollow(true);
     else if (mode === 'explore') flyTo(VIEWS.explore);
-    else if (mode === 'aircraft') flyTo(AIRCRAFT_VIEWS[plane.view]);
+    else if (mode === 'aircraft') flyTo(currentAircraftViews()[plane.view]);
     else if (mode === 'play') {
       const g = play.out.game;
       if (g === 'build') flyTo(play.out.level === 2 ? VIEWS.assemblyHard : VIEWS.assembly, { lock: true });
@@ -683,6 +708,27 @@ window.addEventListener('keydown', (e) => {
   else if (focusId) clearSelection();
 });
 
+// A: switch aircraft (Aircraft and Explore modes). Free: the story uses N and the
+// arrows, the film uses Space, the arrows and F, the flight deck uses the arrows.
+window.addEventListener('keydown', (e) => {
+  if (
+    (e.key !== 'a' && e.key !== 'A') ||
+    (mode !== 'aircraft' && mode !== 'explore') ||
+    e.target instanceof HTMLInputElement ||
+    e.target instanceof HTMLTextAreaElement ||
+    e.target instanceof HTMLButtonElement
+  ) return;
+  setAircraft(plane.aircraft === 'an225' ? 'quad' : 'an225');
+});
+
+// the hero's "Ver el An-225" button: pick the Mriya before switching to Aircraft mode
+document.querySelectorAll('[data-aircraft]').forEach((b) =>
+  b.addEventListener('click', () => {
+    plane.aircraft = b.dataset.aircraft;
+    planePanel.sync();
+  })
+);
+
 // ───────────── sizing ─────────────
 window.addEventListener('resize', () => xp.resize());
 xp.resize();
@@ -720,6 +766,9 @@ function tourFrame(dt) {
       showEndCard();
     }
   }
+  // v4: la voz, clavada a la imagen. Con el ritmo ajustado (voz = velocidad ×
+  // audio/película) la deriva es casi nula; si aun así supera 0.15 s, se recoloca.
+  if (playback.playing) lastFilmDrift = narration.correctDrift(playback.t, film.duration);
   syncFilmTitle();
   fadeHandsOn(dt);
   const { s, engine: e } = film.fill(view, playback.t);
@@ -877,7 +926,7 @@ function aircraftFrame(dt) {
   const deck = st.view === 'cockpit'; // the flight deck view
   view.playing = true;
   view.wide = true;
-  view.labelSet = 'aircraft';
+  view.labelSet = st.aircraft === 'an225' ? 'an225' : 'aircraft';
   view.labelT = null;
   view.acView = st.view;
   view.inside = true;
@@ -1082,6 +1131,9 @@ function tick(dt) {
 
   view.spin = settings.spin;
   view.flowDensity = settings.flow;
+  // the story and the films always fly the quadjet; the Mriya lives in Aircraft / Explore
+  view.aircraftModel = mode === 'story' || mode === 'tour' ? 'quad' : plane.aircraft;
+  view.door = plane.door ? 1 : 0;
   // the build game gets a clear workbench: no aircraft behind the pieces
   view.aircraft = settings.aircraft && !(mode === 'play' && play.out.game === 'build');
   view.bloomOn = settings.bloom;
@@ -1137,6 +1189,7 @@ const startPart = PART_BY_ID[params.get('part')] ? params.get('part') : null;
 let startMode = params.get('mode');
 if (!MODES.includes(startMode)) startMode = !Number.isNaN(startAt) || params.has('film') ? 'tour' : startPart ? 'explore' : 'story';
 if (['overview', 'wing', 'cabin', 'cockpit', 'engines'].includes(params.get('view'))) plane.view = params.get('view');
+if (params.get('aircraft') === 'an225') plane.aircraft = 'an225';
 if (!Number.isNaN(startAt)) playback.t = Math.min(film.duration, Math.max(0, startAt));
 if (params.has('t') || params.has('mode') || params.has('part') || params.has('film')) $('loading').remove();
 
@@ -1170,6 +1223,14 @@ window.__noryx = {
   xp, view, controls, playback, transport, story, explore, panel, plane, planePanel, cockpit, log, ride, play, picker, narration, setMode, setFilm, selectPart, openCard, clearSelection, stateAt,
   get mode() {
     return mode;
+  },
+  /** Sincronía voz–imagen de la película: { filmT, filmDuration, audioDuration,
+   *  audioTime, expectedAudioTime, drift, rate }. La deriva debe rondar 0 s. */
+  filmSync() {
+    return narration.syncInfo(playback.t, film.duration);
+  },
+  get filmDrift() {
+    return lastFilmDrift;
   },
   /** Advance the app by n steps of dt seconds without waiting for the screen (for tests). */
   step(n = 1, dt = 1 / 30) {

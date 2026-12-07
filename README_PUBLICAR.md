@@ -8,6 +8,10 @@ español con voz de mujer, un indicador de progreso y navegación
 anterior/siguiente en la historia, un interruptor general de narración,
 la página completa en español, animación de aire en las 4 turbinas y un
 cargador inicial con el diseño de la página.
+La v5 añade subtítulos centrados, el Antonov An-225 como segundo avión
+(6 motores, ala alta, doble cola, puerta de carga que se abre, narración
+propia), un comparador entre los dos aviones, un botón en la portada para
+ir directo al An-225 y la tecla A para cambiar de avión.
 El crédito al autor original está en el `README.md` y en el apartado
 «Cómo se hizo» de la página.
 
@@ -22,7 +26,7 @@ El crédito al autor original está en el `README.md` y en el apartado
 No hace falta instalar nada para publicarlo: GitHub Pages lo compila solo
 cada vez que subas cambios a la rama `main`.
 
-## Actualizar el sitio con una versión nueva (v3)
+## Actualizar el sitio con una versión nueva (v5)
 
 El ZIP `noryx-studio.zip` trae el proyecto completo (sin `node_modules`
 ni `dist`, que `.gitignore` ya excluye).
@@ -34,7 +38,7 @@ ni `dist`, que `.gitignore` ya excluye).
    repositorio `Avion.github.io`, sobrescribiendo los archivos.
    (No borres la carpeta oculta `.git` de tu copia local.)
 3. Haz commit con un mensaje como
-   `Noryx Studio v3: la película suena sola, con subtítulos y tarjetas`.
+   `Noryx Studio v5: subtítulos centrados y Antonov An-225`.
 4. Haz push a `main`.
 5. En GitHub, ve a la pestaña **Actions** del repositorio y espera a que el
    flujo «Deploy to GitHub Pages» termine en verde (1–2 minutos).

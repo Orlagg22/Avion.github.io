@@ -1,32 +1,66 @@
 import * as THREE from 'three';
-import { AIRCRAFT_PART_BY_ID, HOTSPOTS } from '../data/aircraft.js';
+import { AIRCRAFT_PART_BY_ID, HOTSPOTS, AN225_HOTSPOTS } from '../data/aircraft.js';
+import { listenButton } from './narration.js';
 
 const $ = (id) => document.getElementById(id);
 
 const flapName = (v) => (v < 0.04 ? 'Arriba' : v < 0.4 ? 'Despegue' : v < 0.8 ? 'Aproximación' : 'Aterrizaje');
+
+// the five views, named for the aircraft on screen
+const VIEW_LABELS = {
+  quad: ['Todo el avión', 'Ala y ruedas', 'Cabina', 'Cabina de vuelo', 'Las 4 turbinas'],
+  an225: ['Todo el avión', 'Ala alta y tren', 'Bodega de carga', 'Cabina de vuelo', 'Las 6 turbinas'],
+};
 
 /**
  * The Aircraft mode's panel and the markers on the whole-aircraft view.
  * It edits `state` in place and calls `onChange(what)` so the page can react.
  *
  *   state.view      'overview' | 'wing' | 'cabin' | 'cockpit' | 'engines'
+ *   state.aircraft  'quad' | 'an225': which aircraft is on screen
+ *   state.door      the An-225's nose visor, open or shut
  *   state.air/hyd/elec   which system lines are drawn
  *   state.gear, flaps (0..1), ground, spoilers, reverse   the wing-and-wheels view
  *   state.cut (0..1), flow   the cabin view
  */
-export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, onLand }) {
+export function createPlane({ state, aircraft, an225, camera, narration, onChange, onCard, onGo, onLand, onAircraftChange }) {
   const panel = $('aircraft-panel');
   const viewBtns = [...panel.querySelectorAll('#ac-view button')];
   const sections = [...panel.querySelectorAll('section[data-for]')];
+  const acBtns = [...panel.querySelectorAll('#ac-aircraft button')];
+  const quadSystems = $('ac-quad-systems');
+  const an225Info = $('ac-an225-info');
+  const doorBtns = [...panel.querySelectorAll('.ac-door-btn')];
   const el = {
     air: $('ac-air'), hyd: $('ac-hyd'), elec: $('ac-elec'),
     gear: $('ac-gear'), flaps: $('ac-flaps'), flapsOut: $('ac-flaps-out'), ground: $('ac-ground'),
     spoilers: $('ac-spoilers'), reverse: $('ac-reverse'), cut: $('ac-cut'), flow: $('ac-flow'),
   };
-  // the four-engine sync read-out: one bar per engine, all driven by the same N1
+  // the engine sync read-out: one bar per engine, all driven by the same N1.
+  // The rows are built here, so the panel shows 4 bars for the quadjet and 6 for the Mriya.
   const engBox = $('ac-engines');
+  const engTitle = $('ac-engines-title');
   const engN1 = $('ac-eng-n1');
-  const engBars = [...engBox.querySelectorAll('.eng-bar i')];
+  const engRows = $('ac-eng-rows');
+  let engBars = [];
+  let engCount = 0;
+  function buildEngines(count) {
+    if (count === engCount) return;
+    engCount = count;
+    engRows.innerHTML = '';
+    engBars = [];
+    for (let i = 1; i <= count; i++) {
+      const row = document.createElement('div');
+      row.className = 'eng-row';
+      row.innerHTML = `<span>Motor ${i}</span><div class="eng-bar"><i></i></div>`;
+      engRows.appendChild(row);
+      engBars.push(row.querySelector('.eng-bar i'));
+    }
+  }
+
+  // the An-225's "Escuchar" button (its own narration, voice Aria es-MX)
+  const narrSlot = $('ac-an225-narrate');
+  if (narrSlot && narration) narrSlot.appendChild(listenButton('an225', narration, 'Escuchar'));
 
   // little "i" buttons that open a details card
   panel.querySelectorAll('.chips').forEach((row) => {
@@ -40,8 +74,20 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
   });
 
   function sync() {
-    viewBtns.forEach((b) => b.classList.toggle('on', b.dataset.view === state.view));
-    sections.forEach((s) => (s.hidden = s.dataset.for !== state.view));
+    const isAn225 = state.aircraft === 'an225';
+    acBtns.forEach((b) => b.classList.toggle('on', b.dataset.ac === state.aircraft));
+    viewBtns.forEach((b, i) => {
+      b.classList.toggle('on', b.dataset.view === state.view);
+      b.textContent = VIEW_LABELS[state.aircraft][i];
+    });
+    sections.forEach((s) => {
+      s.hidden = s.dataset.for !== state.view || (s.dataset.aircraft && s.dataset.aircraft !== state.aircraft);
+    });
+    quadSystems.hidden = isAn225;
+    an225Info.hidden = !isAn225;
+    engTitle.firstChild.textContent = isAn225 ? 'Las 6 turbinas ' : 'Las 4 turbinas ';
+    buildEngines(isAn225 ? 6 : 4);
+    for (const b of doorBtns) b.textContent = state.door ? 'Cerrar la puerta de carga' : 'Abrir la puerta de carga';
     el.air.checked = state.air;
     el.hyd.checked = state.hyd;
     el.elec.checked = state.elec;
@@ -58,12 +104,27 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
     el.flow.checked = state.flow;
   }
 
+  acBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      if (state.aircraft === b.dataset.ac) return;
+      state.aircraft = b.dataset.ac;
+      sync();
+      onAircraftChange?.(state.aircraft);
+    })
+  );
   viewBtns.forEach((b) =>
     b.addEventListener('click', () => {
       if (state.view === b.dataset.view) return;
       state.view = b.dataset.view;
       sync();
       onChange('view');
+    })
+  );
+  doorBtns.forEach((b) =>
+    b.addEventListener('click', () => {
+      state.door = !state.door;
+      sync();
+      onChange('door');
     })
   );
   const bind = (input, key, what = key) =>
@@ -95,27 +156,33 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
   // ── markers on the whole aircraft ──
   const host = $('hotspots');
   const world = new THREE.Vector3();
-  const spots = HOTSPOTS.map((h) => {
-    const b = document.createElement('button');
-    b.className = 'hotspot';
-    b.textContent = h.label;
-    b.hidden = true;
-    b.addEventListener('click', () => {
-      if (h.go) onGo(h.go);
-      else {
-        state.view = h.view;
-        sync();
-        onChange('view');
-      }
+  function makeSpots(list, anchorOf) {
+    return list.map((h) => {
+      const b = document.createElement('button');
+      b.className = 'hotspot';
+      b.textContent = h.label;
+      b.hidden = true;
+      b.addEventListener('click', () => {
+        if (h.go) onGo(h.go);
+        else {
+          state.view = h.view;
+          sync();
+          onChange('view');
+        }
+      });
+      host.appendChild(b);
+      return { ...h, el: b, anchor: anchorOf(h.at), shown: false };
     });
-    host.appendChild(b);
-    return { ...h, el: b, anchor: aircraft.anchor(h.at), shown: false };
-  });
+  }
+  const spotsByAircraft = {
+    quad: makeSpots(HOTSPOTS, (at) => aircraft.anchor(at)),
+    an225: makeSpots(AN225_HOTSPOTS, (at) => an225.anchor(at)),
+  };
 
   sync();
   return {
     sync,
-    /** Show the four engines turning together: same N1 on all four bars. */
+    /** Show the engines turning together: same N1 on every bar. */
     setEngines(n1, reverse) {
       const pct = Math.max(0, Math.min(100, Math.round(n1)));
       const text = reverse > 0.5 ? `N1 ${pct} % · reversa` : `N1 ${pct} %`;
@@ -125,27 +192,30 @@ export function createPlane({ state, aircraft, camera, onChange, onCard, onGo, o
     },
     /** Place the markers over their anchors. `on`: whether they should be showing at all. */
     updateHotspots(on) {
-      for (const s of spots) {
-        let show = on;
-        if (show) {
-          s.anchor.getWorldPosition(world).project(camera);
-          show = world.z > -1 && world.z < 1 && Math.abs(world.x) < 0.96 && Math.abs(world.y) < 0.94;
+      for (const [id, spots] of Object.entries(spotsByAircraft)) {
+        const active = on && id === state.aircraft;
+        for (const s of spots) {
+          let show = active;
+          if (show) {
+            s.anchor.getWorldPosition(world).project(camera);
+            show = world.z > -1 && world.z < 1 && Math.abs(world.x) < 0.96 && Math.abs(world.y) < 0.94;
+          }
+          if (show !== s.shown) {
+            s.shown = show;
+            s.el.hidden = !show;
+          }
+          if (!show) continue;
+          const x = (world.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-world.y * 0.5 + 0.5) * window.innerHeight;
+          // the pill hangs to the right of its dot, unless that would run it off the screen
+          s.w ||= s.el.offsetWidth;
+          const flip = x + s.w - 14 > window.innerWidth - 6;
+          if (flip !== s.flip) {
+            s.flip = flip;
+            s.el.classList.toggle('flip', flip);
+          }
+          s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(${flip ? 'calc(-100% + 14px)' : '-14px'}, -50%)`;
         }
-        if (show !== s.shown) {
-          s.shown = show;
-          s.el.hidden = !show;
-        }
-        if (!show) continue;
-        const x = (world.x * 0.5 + 0.5) * window.innerWidth;
-        const y = (-world.y * 0.5 + 0.5) * window.innerHeight;
-        // the pill hangs to the right of its dot, unless that would run it off the screen
-        s.w ||= s.el.offsetWidth;
-        const flip = x + s.w - 14 > window.innerWidth - 6;
-        if (flip !== s.flip) {
-          s.flip = flip;
-          s.el.classList.toggle('flip', flip);
-        }
-        s.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(${flip ? 'calc(-100% + 14px)' : '-14px'}, -50%)`;
       }
     },
   };
